@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL } from "./config.js";
-import { ICON } from "./icons.js";
+import { ICON, PESTS } from "./icons.js";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -12,7 +12,7 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const svg = id => `<svg viewBox="0 0 64 64">${ICON[id] || ""}</svg>`;
 const lock = '<div class="lock"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>';
 
-$("hero").innerHTML = ["tomate", "poivron", "melon", "aubergine", "pasteque", "carotte", "chou", "fraise"].map(svg).join("");
+$("hero").innerHTML = PESTS.map(([n, p]) => `<figure><svg viewBox="0 0 64 64">${p}</svg><figcaption>${n}</figcaption></figure>`).join("");
 
 /* ---------- État ---------- */
 let S = {}, D = {}, C = [];
