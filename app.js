@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=5";
-import { ICON, PESTS } from "./icons.js?v=5";
+import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=6";
+import { ICON, PESTS } from "./icons.js?v=6";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -50,7 +50,7 @@ function msgErr(e) {
 /* Accueil : demande d'accès (création de compte) ou connexion */
 function showWelcome() {
   const d = state.authTab === "demande";
-  gate(lock + `<h2>Accès réservé</h2><p>Vous avez besoin d'une autorisation d'accès pour utiliser ce guide. Envoyez une demande : l'administrateur l'acceptera ou la refusera.</p>
+  gate(`<p style="margin:0 0 10px"><button type="button" class="link" id="toLanding">← Présentation du guide</button></p>` + lock + `<h2>Accès réservé</h2><p>Vous avez besoin d'une autorisation d'accès pour utiliser ce guide. Envoyez une demande : l'administrateur l'acceptera ou la refusera.</p>
   <div class="seg" role="tablist"><button type="button" id="tabD" class="${d ? "on" : ""}">Demander l'accès</button><button type="button" id="tabC" class="${d ? "" : "on"}">Se connecter</button></div>
   <form id="af" novalidate>
    ${d ? `<label class="f" for="nom">Nom et prénom</label><input type="text" id="nom" required maxlength="80" autocomplete="name">
@@ -62,6 +62,7 @@ function showWelcome() {
    <p style="margin-top:16px"><button class="btn" id="asend">${d ? "Envoyer la demande d'autorisation" : "Se connecter"}</button></p>
    ${d ? '<p class="small">Votre e-mail et votre mot de passe vous serviront à vous connecter une fois la demande acceptée.</p>' : '<button type="button" class="link" id="forgot">Mot de passe oublié ?</button>'}
   </form>`, { ask: true });
+  $("toLanding").onclick = landing;
   $("tabD").onclick = () => { state.authTab = "demande"; showWelcome(); };
   $("tabC").onclick = () => { state.authTab = "connexion"; showWelcome(); };
   $("forgot") && ($("forgot").onclick = async () => {
@@ -285,9 +286,18 @@ function openAbout() {
   if (!$("about").hidden) return;
   aboutSaved = ["gate", "crops", "diag", "admin"].filter(id => !$(id).hidden);
   aboutSaved.forEach(id => $(id).hidden = true);
-  $("about").hidden = false; $("navAbout").classList.add("on");
+  $("about").hidden = false; $("aboutBack").hidden = false; $("navAbout").classList.add("on");
   ["navCrops", "navAdmin"].forEach(id => $(id).classList.remove("on"));
   $("aboutCta").textContent = granted || isAdmin ? "Commencer le diagnostic" : "Demander une autorisation d'accès";
+  $("aboutLogin").hidden = !!me;
+  window.scrollTo({ top: 0 });
+}
+/* Page d'accueil des visiteurs : la présentation, puis le guide après demande ou connexion */
+function landing() {
+  hideApp(); closeAboutSilently();
+  $("gate").hidden = true; $("hask").hidden = false;
+  $("about").hidden = false; $("aboutBack").hidden = true; $("aboutLogin").hidden = false;
+  $("aboutCta").textContent = "Demander une autorisation d'accès";
   window.scrollTo({ top: 0 });
 }
 function closeAbout() {
@@ -297,12 +307,15 @@ function closeAbout() {
   $("navAdmin").classList.toggle("on", back.includes("admin"));
   window.scrollTo({ top: 0 });
 }
-$("headAbout").onclick = openAbout;
+const toLogin = () => { state.authTab = "connexion"; showWelcome(); $("email")?.focus(); };
+$("headLogin").onclick = toLogin;
+$("aboutLogin").onclick = toLogin;
 $("navAbout").onclick = () => $("about").hidden ? openAbout() : closeAbout();
 $("aboutBack").onclick = closeAbout;
 $("aboutCta").onclick = () => {
   if (granted || isAdmin) return show("crops");
-  closeAbout(); state.authTab = "demande"; if (me) return; showWelcome(); $("nom")?.focus();
+  if (me) return closeAbout();
+  state.authTab = "demande"; showWelcome(); $("nom")?.focus();
 };
 
 $("headAsk").onclick = () => { state.authTab = "demande"; showWelcome(); $("nom")?.focus(); $("gate").scrollIntoView({ behavior: "smooth", block: "center" }); };
@@ -323,7 +336,7 @@ if (!configured) {
   auth = getAuth(app); auth.languageCode = "fr"; db = getFirestore(app);
   onAuthStateChanged(auth, async u => {
     unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {};
-    if (!u) return showWelcome();
+    if (!u) return landing();
     gate("<p>Vérification de votre accès…</p>");
     if ((u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
       isAdmin = true;
