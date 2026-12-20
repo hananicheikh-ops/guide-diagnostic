@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=11";
-import { ICON, PESTS } from "./icons.js?v=11";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=12";
+import { ICON, PESTS } from "./icons.js?v=12";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -174,7 +174,15 @@ function renderDiag() {
     <h3>Joindre une photo de la maladie observée</h3>
     <p class="small" style="margin:4px 0 12px">Photographiez de près l'organe atteint, à la lumière du jour. La photo est envoyée à l'administrateur avec la culture, les symptômes cochés et le diagnostic proposé. Sa réponse apparaîtra dans « Mes observations ».</p>
     <div class="phrow">
-      <label class="drop" for="phFile"><input type="file" id="phFile" accept="image/*"><span id="phLab">Choisir ou prendre une photo</span><img id="phPrev" alt="Aperçu de la photo" hidden></label>
+      <div>
+        <div class="phbtns">
+          <button class="btn" id="phCam" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Prendre une photo</button>
+          <label class="btn ghost" for="phFile">Choisir dans la galerie</label>
+        </div>
+        <input type="file" id="phFile" accept="image/*" class="sr">
+        <input type="file" id="phCap" accept="image/*" capture="environment" class="sr">
+        <div class="drop" id="phBox"><span id="phLab">Aucune photo pour l'instant</span><img id="phPrev" alt="Aperçu de la photo" hidden></div>
+      </div>
       <div>
         <label class="f" for="phCom" style="margin-top:0">Commentaire (facultatif)</label>
         <textarea id="phCom" maxlength="500" placeholder="Ex. : serre n° 3, apparu il y a une semaine, 20 % des plants touchés…"></textarea>
@@ -182,7 +190,11 @@ function renderDiag() {
         <p id="phMsg" class="small" role="status"></p>
       </div>
     </div>
-  </div>`;
+  </div>
+  <div id="cam" class="confirm" hidden><div class="camb" role="dialog" aria-modal="true" aria-label="Appareil photo">
+    <video id="camV" playsinline autoplay muted></video>
+    <p class="acts"><button class="btn red" id="camShot" type="button">Prendre la photo</button><button class="btn ghost" id="camSw" type="button">Changer de caméra</button><button class="btn ghost" id="camX" type="button">Annuler</button></p>
+  </div></div>`;
   bindPhoto(c);
   $("back").onclick = () => { show("crops"); window.scrollTo({ top: 0 }); };
   $("reset").onclick = () => { state.sel = []; renderDiag(); };
@@ -238,14 +250,39 @@ function compress(file) {
 }
 function bindPhoto(c) {
   photoData = null;
-  $("phFile").addEventListener("change", async e => {
-    const f = e.target.files[0]; $("phMsg").textContent = ""; if (!f) return;
-    $("phLab").textContent = "Préparation de la photo…";
+  const useImage = async f => {
+    $("phMsg").textContent = ""; if (!f) return;
+    $("phLab").textContent = "Préparation de la photo…"; $("phLab").hidden = false;
     try {
       photoData = await compress(f);
-      $("phPrev").src = photoData; $("phPrev").hidden = false; $("phLab").textContent = "Changer de photo"; $("phSend").disabled = false;
-    } catch (err) { photoData = null; $("phPrev").hidden = true; $("phLab").textContent = "Choisir ou prendre une photo"; $("phSend").disabled = true; $("phMsg").textContent = "Cette image ne peut pas être lue. Essayez une photo au format JPEG ou PNG."; }
-  });
+      $("phPrev").src = photoData; $("phPrev").hidden = false; $("phLab").hidden = true; $("phSend").disabled = false;
+    } catch (err) { photoData = null; $("phPrev").hidden = true; $("phLab").textContent = "Aucune photo pour l'instant"; $("phSend").disabled = true; $("phMsg").textContent = "Cette image ne peut pas être lue. Essayez une photo au format JPEG ou PNG."; }
+  };
+  $("phFile").addEventListener("change", e => useImage(e.target.files[0]));
+  $("phCap").addEventListener("change", e => useImage(e.target.files[0]));
+
+  /* Appareil photo : sur téléphone, l'appareil photo natif ; sur ordinateur, la webcam en direct */
+  let stream = null, facing = "environment";
+  const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; $("cam").hidden = true; };
+  const start = async () => {
+    stream?.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 } }, audio: false });
+    $("camV").srcObject = stream; $("cam").hidden = false; $("camShot").focus();
+  };
+  $("phCam").onclick = async () => {
+    const mobile = matchMedia("(pointer: coarse)").matches;
+    if (mobile || !navigator.mediaDevices?.getUserMedia) return $("phCap").click();
+    try { await start(); }
+    catch (err) { stop(); $("phMsg").textContent = "Impossible d'ouvrir la caméra : autorisez l'accès à la caméra dans votre navigateur (icône à gauche de l'adresse), ou choisissez une photo dans la galerie."; }
+  };
+  $("camSw").onclick = async () => { facing = facing === "environment" ? "user" : "environment"; try { await start(); } catch (e) {} };
+  $("camX").onclick = stop;
+  $("camShot").onclick = () => {
+    const v = $("camV"); if (!v.videoWidth) return;
+    const cv = document.createElement("canvas"); cv.width = v.videoWidth; cv.height = v.videoHeight;
+    cv.getContext("2d").drawImage(v, 0, 0);
+    stop(); cv.toBlob(b => useImage(b), "image/jpeg", 0.92);
+  };
   $("phSend").onclick = async () => {
     if (!photoData) return;
     const b = $("phSend"); b.disabled = true; $("phMsg").textContent = "Envoi en cours…";
@@ -257,7 +294,7 @@ function bindPhoto(c) {
       };
       await addDoc(collection(db, "observations"), ob);
       toDrive(ob);
-      photoData = null; $("phFile").value = ""; $("phCom").value = ""; $("phPrev").hidden = true; $("phLab").textContent = "Choisir ou prendre une photo";
+      photoData = null; $("phFile").value = ""; $("phCap").value = ""; $("phCom").value = ""; $("phPrev").hidden = true; $("phLab").textContent = "Aucune photo pour l'instant"; $("phLab").hidden = false;
       $("phMsg").innerHTML = 'Photo envoyée. Vous trouverez la réponse de l\'expert dans <button type="button" class="link" id="phGo">Mes observations</button>.';
       $("phGo").onclick = () => { show("obs"); window.scrollTo({ top: 0 }); };
     } catch (err) { b.disabled = false; $("phMsg").textContent = "L'envoi a échoué. " + msgErr(err); }

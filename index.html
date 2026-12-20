@@ -155,9 +155,14 @@ td .btn{min-height:40px;padding:6px 12px;font-size:14px}
 @media(max-width:760px){.ab-intro,.ab-two,.steps{grid-template-columns:1fr}}
 .photo{margin-top:24px}
 .phrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
-.drop{position:relative;display:grid;place-items:center;min-height:180px;border:2px dashed var(--g2);border-radius:14px;background:var(--bg);cursor:pointer;text-align:center;padding:14px;color:var(--g2);font-weight:600;overflow:hidden}
-.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.phbtns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.phbtns .btn{cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px}
+.drop{display:grid;place-items:center;min-height:160px;border:2px dashed var(--line);border-radius:14px;background:var(--bg);text-align:center;padding:14px;color:var(--mut);overflow:hidden}
+.camb{background:var(--bg);border-radius:16px;padding:14px;max-width:min(96vw,900px)}
+.camb video{display:block;width:100%;max-height:70vh;border-radius:10px;background:#000}
+.camb .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 0}
 .drop img{display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:10px}
 .obs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .ob{background:var(--card);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
@@ -288,6 +293,6 @@ td .btn{min-height:40px;padding:6px 12px;font-size:14px}
 </main>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>
