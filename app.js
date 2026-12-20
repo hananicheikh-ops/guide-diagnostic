@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=9";
-import { ICON, PESTS } from "./icons.js?v=9";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=10";
+import { ICON, PESTS } from "./icons.js?v=10";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -250,16 +250,29 @@ function bindPhoto(c) {
     if (!photoData) return;
     const b = $("phSend"); b.disabled = true; $("phMsg").textContent = "Envoi en cours…";
     try {
-      await addDoc(collection(db, "observations"), {
+      const ob = {
         uid: me.uid, email: me.email || "", nom: me.displayName || "", crop: c.id, cropName: c.n,
         sel: [...state.sel], top: rank(c, state.sel).slice(0, 3).map(x => x.k),
         comment: $("phCom").value.trim(), photo: photoData, at: Date.now()
-      });
+      };
+      await addDoc(collection(db, "observations"), ob);
+      toDrive(ob);
       photoData = null; $("phFile").value = ""; $("phCom").value = ""; $("phPrev").hidden = true; $("phLab").textContent = "Choisir ou prendre une photo";
       $("phMsg").innerHTML = 'Photo envoyée. Vous trouverez la réponse de l\'expert dans <button type="button" class="link" id="phGo">Mes observations</button>.';
       $("phGo").onclick = () => { show("obs"); window.scrollTo({ top: 0 }); };
     } catch (err) { b.disabled = false; $("phMsg").textContent = "L'envoi a échoué. " + msgErr(err); }
   };
+}
+/* Copie dans Google Drive (script Google de l'administrateur), sans bloquer l'envoi */
+async function toDrive(ob) {
+  if (!DRIVE_URL || !DRIVE_URL.startsWith("https://script.google.com/")) return;
+  try {
+    const idToken = await me.getIdToken();
+    await fetch(DRIVE_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ idToken, photo: ob.photo, nom: ob.nom, culture: ob.cropName,
+        symptomes: ob.sel.filter(s => S[s]).map(s => S[s][1]).join(" ; "),
+        diagnostic: ob.top.filter(k => D[k]).map(k => D[k].n).join(", "), commentaire: ob.comment }) });
+  } catch (e) {}
 }
 function watchObs() {
   if (watchObs.on) return; watchObs.on = true;

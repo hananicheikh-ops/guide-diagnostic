@@ -63,6 +63,21 @@ Sous chaque diagnostic, l'utilisateur accepté peut **joindre une photo** de la 
 - Le plan gratuit de Firestore (1 Go) permet de stocker plusieurs milliers de photos. Supprimez les anciennes au besoin.
 - **Après cette mise à jour, recollez `firestore.rules` dans Firebase** (Firestore › Règles › Publier) : les règles des photos y ont été ajoutées.
 
+## Recevoir les photos dans Google Drive
+
+Chaque photo envoyée peut aussi être copiée dans votre Google Drive, dans un dossier « Guide diagnostic – Photos » rangé par culture. Fichiers nommés `date_culture_utilisateur.jpg`, avec les symptômes, le diagnostic et le commentaire dans la description du fichier.
+
+1. Ouvrez https://script.google.com avec le compte Google dont vous voulez utiliser le Drive › **Nouveau projet**.
+2. Effacez le code présent et collez tout le contenu de `google-drive-script.gs`. Renommez le projet (ex. « Photos guide diagnostic ») › **Enregistrer** (icône disquette).
+3. En haut, choisissez la fonction **autoriser** › **Exécuter** › **Examiner les autorisations** › votre compte › **Paramètres avancés › Accéder à … (non sécurisé)** › **Autoriser**. (C'est votre propre script : l'avertissement est normal.)
+4. **Déployer › Nouveau déploiement** › icône roue dentée › **Application Web** :
+   - Exécuter en tant que : **Moi**
+   - Qui a accès : **Tout le monde**
+   - **Déployer**, puis copiez l'**URL de l'application Web** (elle se termine par `/exec`).
+5. Collez cette URL dans `config.js`, rubrique `DRIVE_URL` (ou envoyez-la à Claude).
+
+Le script n'accepte que les envois d'utilisateurs connectés au guide (jeton Firebase vérifié). Si Drive est indisponible, la photo est quand même enregistrée dans le site.
+
 ## Modifier le contenu plus tard
 
 Le contenu est stocké dans Firestore (collection `guide`, document `contenu`). Pour le changer : remettez un `seed.js` modifié sur le site, supprimez le document `guide/contenu` dans la console Firestore, cliquez à nouveau sur **Installer le contenu du guide**, puis supprimez `seed.js`.

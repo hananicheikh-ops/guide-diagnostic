@@ -12,3 +12,7 @@ export const firebaseConfig = {
 
 // 2) Votre adresse e-mail d'administrateur (la même que dans firestore.rules).
 export const ADMIN_EMAIL = "hanani.cheikh@iav.ac.ma";
+
+// 3) Copie des photos dans votre Google Drive : collez ici l'adresse du script Google (se termine par /exec).
+//    Laissez vide pour ne pas copier les photos dans Drive.
+export const DRIVE_URL = "";
