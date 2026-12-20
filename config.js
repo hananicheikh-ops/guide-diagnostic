@@ -12,11 +12,3 @@ export const firebaseConfig = {
 
 // 2) Votre adresse e-mail d'administrateur (la même que dans firestore.rules).
 export const ADMIN_EMAIL = "hanani.cheikh@iav.ac.ma";
-
-// 3) Envoi automatique d'un e-mail quand vous acceptez un utilisateur (service gratuit EmailJS, voir LISEZMOI.md).
-//    Laissez vide pour envoyer l'e-mail vous-même depuis votre messagerie.
-export const EMAILJS = {
-  serviceId: "",
-  templateId: "",
-  publicKey: ""
-};

@@ -54,24 +54,6 @@ Quand vous vous connectez avec votre e-mail administrateur, vous arrivez directe
 
 Le site n'envoie pas de notification : ouvrez le tableau de bord pour voir les nouvelles demandes (compteur rouge dans le menu).
 
-## Prévenir l'utilisateur par e-mail quand vous l'acceptez
-
-**Sans configuration** : après « Accepter », un bouton **Prévenir par e-mail** ouvre votre messagerie avec le message déjà rédigé ; il ne reste qu'à cliquer sur Envoyer. Le même bouton reste disponible sur la ligne de chaque utilisateur accepté.
-
-**Envoi automatique (gratuit, 200 e-mails par mois) avec EmailJS :**
-
-1. Créez un compte sur https://www.emailjs.com (Sign Up).
-2. **Email Services › Add New Service** › choisissez **Gmail** (ou Outlook), connectez la boîte qui enverra les e-mails › **Create Service**. Notez le **Service ID**.
-3. **Email Templates › Create New Template** :
-   - **Subject** : `{{subject}}`
-   - **Content** : `{{message}}`
-   - À droite, **To Email** : `{{to_email}}` ; **From Name** : `Guide de diagnostic`
-   - **Save**. Notez le **Template ID**.
-4. **Account › General** : notez la **Public Key**.
-5. Mettez ces trois valeurs dans `config.js`, rubrique `EMAILJS` (ou envoyez-les à Claude).
-
-Ensuite, chaque clic sur **Accepter** (ou **Accepter tout**) envoie automatiquement l'e-mail à l'utilisateur, et le tableau de bord indique « E-mail envoyé le … ». Le bouton **Renvoyer l'e-mail** permet de le renvoyer.
-
 ## Modifier le contenu plus tard
 
 Le contenu est stocké dans Firestore (collection `guide`, document `contenu`). Pour le changer : remettez un `seed.js` modifié sur le site, supprimez le document `guide/contenu` dans la console Firestore, cliquez à nouveau sur **Installer le contenu du guide**, puis supprimez `seed.js`.

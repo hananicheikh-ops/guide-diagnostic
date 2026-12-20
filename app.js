@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, EMAILJS } from "./config.js?v=7";
-import { ICON, PESTS } from "./icons.js?v=7";
+import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=8";
+import { ICON, PESTS } from "./icons.js?v=8";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -237,9 +237,9 @@ function renderAdmin() {
   $("alist").innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Utilisateur</th><th>Établissement</th><th>Motif</th><th>Demande</th><th>Statut</th><th>Dernière visite</th><th>Actions</th></tr></thead><tbody>${list.map(r => {
     const s = ST(r.id), d = acces[r.id];
     return `<tr><td><b>${esc(r.nom || "Sans nom")}</b><br><span class="small">${esc(r.email)}</span></td><td>${esc(r.org)}</td><td class="motif">${esc(r.motif)}</td><td>${fmt(r.at)}</td>
-    <td><span class="st ${s === "attente" ? "wait" : s === "accepte" ? "ok" : "no"}">${ONE[s]}</span>${d?.at ? `<br><span class="small">le ${fmt(d.at)}</span>` : ""}${s === "accepte" && d?.mail ? `<br><span class="small">E-mail envoyé le ${fmt(d.mail)}</span>` : ""}</td>
+    <td><span class="st ${s === "attente" ? "wait" : s === "accepte" ? "ok" : "no"}">${ONE[s]}</span>${d?.at ? `<br><span class="small">le ${fmt(d.at)}</span>` : ""}</td>
     <td>${s === "accepte" ? (r.vu ? fmtH(r.vu) : '<span class="small">Jamais</span>') : ""}</td>
-    <td><div class="acts">${s !== "accepte" ? `<button class="btn" data-a="accepte" data-id="${esc(r.id)}" type="button">Accepter</button>` : ""}${s !== "refuse" ? `<button class="btn red" data-a="refuse" data-id="${esc(r.id)}" type="button">${s === "accepte" ? "Révoquer" : "Refuser"}</button>` : ""}${s === "accepte" ? (mailOn ? `<button class="btn ghost" data-a="mail" data-id="${esc(r.id)}" type="button">${d?.mail ? "Renvoyer l'e-mail" : "Envoyer l'e-mail"}</button>` : `<a class="btn ghost" href="${esc(mailto(r))}">Prévenir par e-mail</a>`) : ""}<button class="btn ghost" data-a="suppr" data-id="${esc(r.id)}" type="button">Supprimer</button></div></td></tr>`;
+    <td><div class="acts">${s !== "accepte" ? `<button class="btn" data-a="accepte" data-id="${esc(r.id)}" type="button">Accepter</button>` : ""}${s !== "refuse" ? `<button class="btn red" data-a="refuse" data-id="${esc(r.id)}" type="button">${s === "accepte" ? "Révoquer" : "Refuser"}</button>` : ""}<button class="btn ghost" data-a="suppr" data-id="${esc(r.id)}" type="button">Supprimer</button></div></td></tr>`;
   }).join("")}</tbody></table></div>` : `<div class="empty">${reqs.length ? "Aucune demande ne correspond." : "Aucune demande reçue pour le moment. Partagez l'adresse du site : les demandes apparaîtront ici."}</div>`;
   labelCells();
 }
@@ -255,46 +255,13 @@ function ask(title, text, label, fn) {
   $("cOk").onclick = async () => { $("cOk").disabled = true; try { await fn(); c.hidden = true; } catch (e) { $("cErr").textContent = msgErr(e); $("cErr").hidden = false; $("cOk").disabled = false; } };
 }
 const decide = (id, statut) => setDoc(doc(db, "acces", id), { statut, at: Date.now() });
-
-/* ---------- E-mail à l'utilisateur accepté ---------- */
-const mailOn = !!(EMAILJS?.serviceId && EMAILJS?.templateId && EMAILJS?.publicKey);
-const SITE = location.origin + location.pathname;
-function mailText(r) {
-  const subject = "Votre accès au Guide pratique de diagnostic des maladies";
-  const message = `Bonjour ${r.nom || ""},\n\nVotre demande d'accès au Guide pratique de diagnostic des maladies a été acceptée.\n\nConnectez-vous avec votre e-mail (${r.email}) et le mot de passe choisi lors de votre demande :\n${SITE}\n\nCordialement,\nZahid et Hannani`;
-  return { subject, message };
-}
-const mailto = r => { const { subject, message } = mailText(r); return `mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`; };
-async function sendMail(r) {
-  const { subject, message } = mailText(r);
-  const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
-      template_params: { to_email: r.email, to_name: r.nom || "", subject, message, site_url: SITE } })
-  });
-  if (!res.ok) throw new Error(await res.text());
-  await setDoc(doc(db, "acces", r.id), { mail: Date.now() }, { merge: true });
-}
-let toastT;
-function toast(html) { const t = $("toast"); t.innerHTML = html; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 12000); }
-async function notifyAccepted(r) {
-  if (!r?.email) return toast("Accès accordé.");
-  if (!mailOn) return toast(`Accès accordé à ${esc(r.nom || r.email)}. <a class="btn" href="${esc(mailto(r))}">Prévenir par e-mail</a>`);
-  try { await sendMail(r); toast(`Accès accordé. E-mail envoyé à ${esc(r.email)}.`); }
-  catch (e) { toast(`Accès accordé, mais l'e-mail n'a pas pu partir. <a class="btn" href="${esc(mailto(r))}">L'envoyer depuis ma messagerie</a>`); }
-}
 $("kpis").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { state.tab = b.dataset.t; renderAdmin(); } });
 $("atabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { state.tab = b.dataset.t; renderAdmin(); } });
 $("aq").addEventListener("input", renderAdmin);
 $("bulk").addEventListener("click", e => {
   if (e.target.id !== "allOk") return;
   const ids = filtered().filter(r => ST(r.id) === "attente").map(r => r.id);
-  ask("Tout accepter ?", `${ids.length} personnes recevront l'accès au guide.${mailOn ? " Chacune sera prévenue par e-mail." : ""}`, "Accepter tout", async () => {
-    await Promise.all(ids.map(id => decide(id, "accepte")));
-    if (!mailOn) return toast(`${ids.length} accès accordés. Prévenez chaque personne avec le bouton « Prévenir par e-mail » de sa ligne.`);
-    let ok = 0; for (const id of ids) { try { await sendMail(reqs.find(x => x.id === id)); ok++; } catch (e) {} }
-    toast(`${ids.length} accès accordés. ${ok} e-mail${ok > 1 ? "s" : ""} envoyé${ok > 1 ? "s" : ""}${ok < ids.length ? ", " + (ids.length - ok) + " en échec" : ""}.`);
-  });
+  ask("Tout accepter ?", `${ids.length} personnes recevront l'accès au guide.`, "Accepter tout", () => Promise.all(ids.map(id => decide(id, "accepte"))));
 });
 $("alist").addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b) return;
@@ -302,8 +269,7 @@ $("alist").addEventListener("click", async e => {
   if (b.dataset.a === "suppr") return ask("Supprimer la demande ?", `La demande de ${who} sera effacée et son accès retiré. Elle pourra envoyer une nouvelle demande.`, "Supprimer", async () => { await deleteDoc(doc(db, "acces", id)); await deleteDoc(doc(db, "demandes", id)); });
   if (b.dataset.a === "refuse" && ST(id) === "accepte") return ask("Révoquer l'accès ?", `${who} ne pourra plus consulter le guide.`, "Révoquer", () => decide(id, "refuse"));
   b.disabled = true;
-  if (b.dataset.a === "mail") { try { await sendMail(r); toast(`E-mail envoyé à ${esc(r.email)}.`); } catch (err) { toast(`L'e-mail n'a pas pu partir. <a class="btn" href="${esc(mailto(r))}">L'envoyer depuis ma messagerie</a>`); } b.disabled = false; return; }
-  try { await decide(id, b.dataset.a); if (b.dataset.a === "accepte") notifyAccepted(r); } catch (err) { b.disabled = false; b.textContent = "Échec, réessayer"; }
+  try { await decide(id, b.dataset.a); } catch (err) { b.disabled = false; b.textContent = "Échec, réessayer"; }
 });
 $("csv").onclick = () => {
   const rows = [["Nom", "E-mail", "Établissement", "Motif", "Date de demande", "Statut", "Décision le", "Dernière visite"], ...filtered().map(r => [r.nom, r.email, r.org, r.motif, fmt(r.at), ONE[ST(r.id)], fmt(acces[r.id]?.at), fmtH(r.vu)])];
