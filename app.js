@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=4";
-import { ICON, PESTS } from "./icons.js?v=4";
+import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=5";
+import { ICON, PESTS } from "./icons.js?v=5";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -28,7 +28,7 @@ function hideApp() {
   $("authors").hidden = true; $("nav").hidden = true;
 }
 function gate(html, { ask = false, no = false } = {}) {
-  hideApp();
+  hideApp(); closeAboutSilently();
   const g = $("gate"); g.hidden = false; g.className = "gate" + (no ? " no" : ""); g.innerHTML = html;
   $("hask").hidden = !ask;
 }
@@ -140,6 +140,7 @@ function openApp() {
   show(state.view === "admin" && !isAdmin ? "crops" : state.view);
 }
 function show(v) {
+  closeAboutSilently();
   if (v !== "admin" && !C.length) v = isAdmin ? "admin" : "crops";
   state.view = v;
   $("crops").hidden = v !== "crops"; $("diag").hidden = v !== "diag"; $("admin").hidden = v !== "admin";
@@ -277,6 +278,33 @@ $("csv").onclick = () => {
 $("navCrops").onclick = () => show(state.crop && state.view === "admin" ? "diag" : "crops");
 $("navAdmin").onclick = () => show("admin");
 $("navOut").onclick = () => signOut(auth);
+/* ---------- Présentation ---------- */
+let aboutSaved = [];
+function closeAboutSilently() { $("about").hidden = true; $("navAbout").classList.remove("on"); aboutSaved = []; }
+function openAbout() {
+  if (!$("about").hidden) return;
+  aboutSaved = ["gate", "crops", "diag", "admin"].filter(id => !$(id).hidden);
+  aboutSaved.forEach(id => $(id).hidden = true);
+  $("about").hidden = false; $("navAbout").classList.add("on");
+  ["navCrops", "navAdmin"].forEach(id => $(id).classList.remove("on"));
+  $("aboutCta").textContent = granted || isAdmin ? "Commencer le diagnostic" : "Demander une autorisation d'accès";
+  window.scrollTo({ top: 0 });
+}
+function closeAbout() {
+  const back = aboutSaved; $("about").hidden = true; $("navAbout").classList.remove("on"); aboutSaved = [];
+  back.forEach(id => $(id).hidden = false);
+  $("navCrops").classList.toggle("on", state.view !== "admin" && back.length > 0 && !back.includes("gate"));
+  $("navAdmin").classList.toggle("on", back.includes("admin"));
+  window.scrollTo({ top: 0 });
+}
+$("headAbout").onclick = openAbout;
+$("navAbout").onclick = () => $("about").hidden ? openAbout() : closeAbout();
+$("aboutBack").onclick = closeAbout;
+$("aboutCta").onclick = () => {
+  if (granted || isAdmin) return show("crops");
+  closeAbout(); state.authTab = "demande"; if (me) return; showWelcome(); $("nom")?.focus();
+};
+
 $("headAsk").onclick = () => { state.authTab = "demande"; showWelcome(); $("nom")?.focus(); $("gate").scrollIntoView({ behavior: "smooth", block: "center" }); };
 
 async function startAdmin() {
