@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=8";
-import { ICON, PESTS } from "./icons.js?v=8";
+import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=9";
+import { ICON, PESTS } from "./icons.js?v=9";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -18,13 +18,13 @@ $("hero").innerHTML = PESTS.map(([n, p]) => `<figure><svg viewBox="0 0 64 64">${
 let S = {}, D = {}, C = [];
 let state = { view: "crops", crop: null, sel: [], tab: "attente", authTab: "demande" };
 let auth, db, me = null, isAdmin = false, granted = false, unsubs = [];
-let reqs = [], acces = {};
+let reqs = [], acces = {}, obs = [];
 
 const configured = !Object.values(firebaseConfig).some(v => String(v).includes("A_REMPLIR")) && !ADMIN_EMAIL.includes("A_REMPLIR");
 
 /* ---------- Affichage des écrans ---------- */
 function hideApp() {
-  ["crops", "diag", "admin"].forEach(s => $(s).hidden = true);
+  ["crops", "diag", "admin", "obs"].forEach(s => $(s).hidden = true);
   $("authors").hidden = true; $("nav").hidden = true;
 }
 function gate(html, { ask = false, no = false } = {}) {
@@ -138,15 +138,17 @@ function openApp() {
   granted = true;
   $("gate").hidden = true; $("hask").hidden = true;
   $("authors").hidden = false; $("nav").hidden = false; $("navAdmin").hidden = !isAdmin;
+  $("navObsT").textContent = isAdmin ? "Observations reçues" : "Mes observations";
+  watchObs();
   show(state.view === "admin" && !isAdmin ? "crops" : state.view);
 }
 function show(v) {
   closeAboutSilently();
   if (v !== "admin" && !C.length) v = isAdmin ? "admin" : "crops";
   state.view = v;
-  $("crops").hidden = v !== "crops"; $("diag").hidden = v !== "diag"; $("admin").hidden = v !== "admin";
-  $("navCrops").classList.toggle("on", v !== "admin"); $("navAdmin").classList.toggle("on", v === "admin");
-  if (v === "crops") renderCrops(); if (v === "diag") renderDiag(); if (v === "admin") renderAdmin();
+  ["crops", "diag", "admin", "obs"].forEach(x => $(x).hidden = v !== x);
+  $("navCrops").classList.toggle("on", v === "crops" || v === "diag"); $("navAdmin").classList.toggle("on", v === "admin"); $("navObs").classList.toggle("on", v === "obs");
+  if (v === "crops") renderCrops(); if (v === "diag") renderDiag(); if (v === "admin") renderAdmin(); if (v === "obs") renderObs();
 }
 
 /* ---------- Cultures ---------- */
@@ -167,7 +169,21 @@ function renderDiag() {
   <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies répertoriées pour cette culture.</p>
   ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
-  <div class="res" id="res"></div></div>`;
+  <div class="res" id="res"></div></div>
+  <div class="panel photo">
+    <h3>Joindre une photo de la maladie observée</h3>
+    <p class="small" style="margin:4px 0 12px">Photographiez de près l'organe atteint, à la lumière du jour. La photo est envoyée à l'administrateur avec la culture, les symptômes cochés et le diagnostic proposé. Sa réponse apparaîtra dans « Mes observations ».</p>
+    <div class="phrow">
+      <label class="drop" for="phFile"><input type="file" id="phFile" accept="image/*"><span id="phLab">Choisir ou prendre une photo</span><img id="phPrev" alt="Aperçu de la photo" hidden></label>
+      <div>
+        <label class="f" for="phCom" style="margin-top:0">Commentaire (facultatif)</label>
+        <textarea id="phCom" maxlength="500" placeholder="Ex. : serre n° 3, apparu il y a une semaine, 20 % des plants touchés…"></textarea>
+        <p style="margin-top:12px"><button class="btn" id="phSend" type="button" disabled>Envoyer la photo à l'expert</button></p>
+        <p id="phMsg" class="small" role="status"></p>
+      </div>
+    </div>
+  </div>`;
+  bindPhoto(c);
   $("back").onclick = () => { show("crops"); window.scrollTo({ top: 0 }); };
   $("reset").onclick = () => { state.sel = []; renderDiag(); };
   $("diag").querySelector(".panel").addEventListener("change", e => {
@@ -182,18 +198,117 @@ function card(k, m, pct, first) {
   <div class="body"><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
   <h5>Conditions favorables</h5><p>${esc(d.c)}</p><h5>Moyens de lutte</h5><p>${esc(d.l)}</p></div></details>`;
 }
+function rank(c, sel) {
+  return c.d.map(k => { const s = D[k].s, m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
+}
 function renderRes(c) {
   const sel = state.sel; let h;
   if (!sel.length) {
     h = `<h3>Maladies : ${esc(c.n.toLowerCase())}</h3><div class="empty" style="margin-bottom:14px">Aucun symptôme coché : voici toutes les maladies répertoriées. Cochez les symptômes à gauche pour obtenir un diagnostic orienté.</div>` + c.d.map(k => card(k, 0, null, false)).join("");
   } else {
-    const r = c.d.map(k => { const s = D[k].s, m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
+    const r = rank(c, sel);
     const rest = c.d.filter(k => !r.some(x => x.k === k));
     h = `<h3>Diagnostic probable</h3>` + (r.length ? r.map((x, i) => card(x.k, x.m, x.p, i === 0)).join("") : '<div class="empty">Aucune maladie de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.</div>')
       + (rest.length ? `<details class="dz" style="margin-top:18px"><summary><b>Autres maladies de la culture (${rest.length})</b></summary><div class="body">${rest.map(k => card(k, 0, null, false)).join("")}</div></details>` : "");
   }
   $("res").innerHTML = h + '<div class="note">Orientation à confirmer : plusieurs maladies peuvent coexister, et certains symptômes (carences, ravageurs, stress) leur ressemblent. En cas de doute, envoyez un échantillon à un laboratoire de diagnostic.</div>';
 }
+
+/* ---------- Photos des observations ---------- */
+let photoData = null;
+function compress(file) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let side = 1280, q = 0.8, out = "";
+      for (let i = 0; i < 8; i++) {
+        const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL("image/jpeg", q);
+        if (out.length < 700000) return ok(out);
+        side *= 0.8; q = Math.max(0.5, q - 0.08);
+      }
+      ko(new Error("trop lourde"));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ko(new Error("illisible")); };
+    img.src = url;
+  });
+}
+function bindPhoto(c) {
+  photoData = null;
+  $("phFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; $("phMsg").textContent = ""; if (!f) return;
+    $("phLab").textContent = "Préparation de la photo…";
+    try {
+      photoData = await compress(f);
+      $("phPrev").src = photoData; $("phPrev").hidden = false; $("phLab").textContent = "Changer de photo"; $("phSend").disabled = false;
+    } catch (err) { photoData = null; $("phPrev").hidden = true; $("phLab").textContent = "Choisir ou prendre une photo"; $("phSend").disabled = true; $("phMsg").textContent = "Cette image ne peut pas être lue. Essayez une photo au format JPEG ou PNG."; }
+  });
+  $("phSend").onclick = async () => {
+    if (!photoData) return;
+    const b = $("phSend"); b.disabled = true; $("phMsg").textContent = "Envoi en cours…";
+    try {
+      await addDoc(collection(db, "observations"), {
+        uid: me.uid, email: me.email || "", nom: me.displayName || "", crop: c.id, cropName: c.n,
+        sel: [...state.sel], top: rank(c, state.sel).slice(0, 3).map(x => x.k),
+        comment: $("phCom").value.trim(), photo: photoData, at: Date.now()
+      });
+      photoData = null; $("phFile").value = ""; $("phCom").value = ""; $("phPrev").hidden = true; $("phLab").textContent = "Choisir ou prendre une photo";
+      $("phMsg").innerHTML = 'Photo envoyée. Vous trouverez la réponse de l\'expert dans <button type="button" class="link" id="phGo">Mes observations</button>.';
+      $("phGo").onclick = () => { show("obs"); window.scrollTo({ top: 0 }); };
+    } catch (err) { b.disabled = false; $("phMsg").textContent = "L'envoi a échoué. " + msgErr(err); }
+  };
+}
+function watchObs() {
+  if (watchObs.on) return; watchObs.on = true;
+  const q = isAdmin ? query(collection(db, "observations"), orderBy("at", "desc"), limit(100)) : query(collection(db, "observations"), where("uid", "==", me.uid));
+  unsubs.push(onSnapshot(q, s => { obs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); obsBadge(); if (state.view === "obs") renderObs(); }, () => {}));
+  unsubs.push(() => { watchObs.on = false; obs = []; });
+}
+function obsBadge() {
+  const n = isAdmin ? obs.filter(o => !o.avis).length : obs.filter(o => o.avis && !o.lu).length;
+  $("obadge").textContent = n; $("obadge").hidden = !n;
+}
+const okPhoto = v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+function renderObs() {
+  const box = $("obs");
+  const head = isAdmin
+    ? `<div class="top"><div><h2>Observations reçues</h2><p class="small" style="margin:6px 0 0">Photos envoyées par les utilisateurs depuis le diagnostic. Donnez votre avis : l'utilisateur le verra dans « Mes observations ».</p></div></div>`
+    : `<div class="top"><div><h2>Mes observations</h2><p class="small" style="margin:6px 0 0">Les photos que vous avez envoyées et l'avis de l'expert. Pour en envoyer une nouvelle, choisissez une culture puis utilisez « Joindre une photo » sous le diagnostic.</p></div></div>`;
+  const cards = obs.map(o => {
+    const c = C.find(x => x.id === o.crop);
+    const sym = (o.sel || []).filter(s => S[s]).map(s => esc(S[s][1])).join(" · ");
+    const top = (o.top || []).filter(k => D[k]).map(k => esc(D[k].n)).join(", ");
+    return `<article class="ob">
+      ${okPhoto(o.photo) ? `<button type="button" class="obimg" data-zoom="${esc(o.id)}" aria-label="Agrandir la photo"><img src="${o.photo}" alt="Photo envoyée : ${esc(o.cropName)}"></button>` : ""}
+      <div class="obb">
+        <p class="obh"><b>${esc(o.cropName || (c && c.n) || "")}</b><span class="small">${fmtH(o.at)}</span></p>
+        ${isAdmin ? `<p class="small">${esc(o.nom || reqs.find(r => r.id === o.uid)?.nom || "Sans nom")} · ${esc(o.email)}</p>` : ""}
+        ${sym ? `<p><span class="lbl">Symptômes cochés</span>${sym}</p>` : ""}
+        ${top ? `<p><span class="lbl">Diagnostic proposé par le guide</span>${top}</p>` : ""}
+        ${o.comment ? `<p><span class="lbl">Commentaire</span>${esc(o.comment)}</p>` : ""}
+        ${o.avis ? `<div class="avis"><span class="lbl">Avis de l'expert · ${fmt(o.avisAt)}</span>${esc(o.avis)}</div>` : `<p><span class="st wait">En attente de l'avis de l'expert</span></p>`}
+        ${isAdmin ? `<label class="f" for="av-${esc(o.id)}">${o.avis ? "Modifier l'avis" : "Votre avis"}</label><textarea id="av-${esc(o.id)}" maxlength="1500" placeholder="Ex. : symptômes typiques de mildiou. Traitez rapidement et aérez la serre.">${esc(o.avis || "")}</textarea>` : ""}
+        <p class="acts" style="margin-top:10px">${isAdmin ? `<button class="btn" type="button" data-avis="${esc(o.id)}">${o.avis ? "Mettre à jour l'avis" : "Envoyer l'avis"}</button>` : ""}<button class="btn ghost" type="button" data-del="${esc(o.id)}">Supprimer</button></p>
+      </div></article>`;
+  }).join("");
+  box.innerHTML = head + (obs.length ? `<div class="obs">${cards}</div>` : `<div class="empty">${isAdmin ? "Aucune photo reçue pour le moment." : "Vous n'avez encore envoyé aucune photo."}</div>`)
+    + `<div id="zoom" class="confirm" hidden></div>`;
+  if (!isAdmin) obs.filter(o => o.avis && !o.lu).forEach(o => setDoc(doc(db, "observations", o.id), { lu: true }, { merge: true }).catch(() => {}));
+}
+$("obs").addEventListener("click", async e => {
+  const z = e.target.closest("[data-zoom]"), a = e.target.closest("[data-avis]"), d = e.target.closest("[data-del]");
+  if (z) { const o = obs.find(x => x.id === z.dataset.zoom); if (!o || !okPhoto(o.photo)) return; const m = $("zoom"); m.hidden = false; m.innerHTML = `<div class="zoomb"><img src="${o.photo}" alt="Photo agrandie"><p><button class="btn" type="button" id="zClose">Fermer</button></p></div>`; $("zClose").focus(); $("zClose").onclick = () => m.hidden = true; m.onclick = ev => { if (ev.target === m) m.hidden = true; }; return; }
+  if (a) {
+    const id = a.dataset.avis, t = $("av-" + id).value.trim(); if (!t) return $("av-" + id).focus();
+    a.disabled = true;
+    try { await setDoc(doc(db, "observations", id), { avis: t, avisAt: Date.now(), lu: false }, { merge: true }); } catch (err) { a.disabled = false; a.textContent = "Échec, réessayer"; }
+  }
+  if (d) ask("Supprimer cette observation ?", "La photo et l'avis seront définitivement effacés.", "Supprimer", () => deleteDoc(doc(db, "observations", d.dataset.del)));
+});
+$("navObs").onclick = () => { show("obs"); window.scrollTo({ top: 0 }); };
 
 /* ---------- Administration ---------- */
 async function renderWarn() {
@@ -284,10 +399,10 @@ let aboutSaved = [];
 function closeAboutSilently() { $("about").hidden = true; $("navAbout").classList.remove("on"); aboutSaved = []; }
 function openAbout() {
   if (!$("about").hidden) return;
-  aboutSaved = ["gate", "crops", "diag", "admin"].filter(id => !$(id).hidden);
+  aboutSaved = ["gate", "crops", "diag", "admin", "obs"].filter(id => !$(id).hidden);
   aboutSaved.forEach(id => $(id).hidden = true);
   $("about").hidden = false; $("aboutBack").hidden = false; $("navAbout").classList.add("on");
-  ["navCrops", "navAdmin"].forEach(id => $(id).classList.remove("on"));
+  ["navCrops", "navAdmin", "navObs"].forEach(id => $(id).classList.remove("on"));
   $("aboutCta").textContent = granted || isAdmin ? "Commencer le diagnostic" : "Demander une autorisation d'accès";
   $("aboutLogin").hidden = !!me;
   window.scrollTo({ top: 0 });
@@ -303,8 +418,8 @@ function landing() {
 function closeAbout() {
   const back = aboutSaved; $("about").hidden = true; $("navAbout").classList.remove("on"); aboutSaved = [];
   back.forEach(id => $(id).hidden = false);
-  $("navCrops").classList.toggle("on", state.view !== "admin" && back.length > 0 && !back.includes("gate"));
-  $("navAdmin").classList.toggle("on", back.includes("admin"));
+  $("navCrops").classList.toggle("on", back.includes("crops") || back.includes("diag"));
+  $("navAdmin").classList.toggle("on", back.includes("admin")); $("navObs").classList.toggle("on", back.includes("obs"));
   window.scrollTo({ top: 0 });
 }
 const toLogin = () => { state.authTab = "connexion"; showWelcome(); $("email")?.focus(); };
@@ -336,7 +451,7 @@ if (!configured) {
   auth = getAuth(app); auth.languageCode = "fr"; db = getFirestore(app);
   onAuthStateChanged(auth, async u => {
     unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {};
-    if (!u) return landing();
+    if (!u) { state.view = "crops"; return landing(); }
     gate("<p>Vérification de votre accès…</p>");
     if ((u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
       isAdmin = true;

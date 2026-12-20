@@ -54,6 +54,15 @@ Quand vous vous connectez avec votre e-mail administrateur, vous arrivez directe
 
 Le site n'envoie pas de notification : ouvrez le tableau de bord pour voir les nouvelles demandes (compteur rouge dans le menu).
 
+## Photos des observations
+
+Sous chaque diagnostic, l'utilisateur accepté peut **joindre une photo** de la maladie observée, avec un commentaire. La photo est réduite automatiquement (environ 100 à 500 Ko) et enregistrée dans Firestore avec la culture, les symptômes cochés et le diagnostic proposé.
+
+- Vous la recevez dans **Observations reçues** (compteur rouge = photos sans avis). Écrivez votre avis puis **Envoyer l'avis**.
+- L'utilisateur voit votre avis dans **Mes observations** (compteur rouge = nouvel avis).
+- Le plan gratuit de Firestore (1 Go) permet de stocker plusieurs milliers de photos. Supprimez les anciennes au besoin.
+- **Après cette mise à jour, recollez `firestore.rules` dans Firebase** (Firestore › Règles › Publier) : les règles des photos y ont été ajoutées.
+
 ## Modifier le contenu plus tard
 
 Le contenu est stocké dans Firestore (collection `guide`, document `contenu`). Pour le changer : remettez un `seed.js` modifié sur le site, supprimez le document `guide/contenu` dans la console Firestore, cliquez à nouveau sur **Installer le contenu du guide**, puis supprimez `seed.js`.

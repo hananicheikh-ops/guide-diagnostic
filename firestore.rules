@@ -34,6 +34,20 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Photos d'observations : envoyées par les personnes acceptées, lues par leur auteur et l'administrateur.
+    match /observations/{id} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if (approved() || isAdmin())
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.photo is string && request.resource.data.photo.size() < 900000
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 500
+        && !("avis" in request.resource.data);
+      allow update: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lu"]));
+      allow delete: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
     // Contenu du guide : lisible uniquement par les personnes acceptées.
     match /guide/{doc} {
       allow read: if isAdmin() || approved();
