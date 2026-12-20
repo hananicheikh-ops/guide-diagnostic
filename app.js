@@ -41,7 +41,10 @@ function msgErr(e) {
   if (c.includes("too-many-requests")) return "Trop de tentatives. Réessayez dans quelques minutes.";
   if (c.includes("network")) return "Problème de connexion internet. Réessayez.";
   if (c.includes("permission-denied")) return "Opération refusée par le serveur.";
-  return "Une erreur est survenue. Réessayez.";
+  if (c.includes("operation-not-allowed")) return "La connexion par e-mail n'est pas activée dans Firebase (Authentication › Sign-in method › Adresse e-mail/Mot de passe).";
+  if (c.includes("unauthorized-domain")) return "Ce site n'est pas autorisé dans Firebase (Authentication › Paramètres › Domaines autorisés).";
+  if (c.includes("configuration-not-found")) return "Firebase Authentication n'est pas encore activé pour ce projet.";
+  return "Une erreur est survenue. Réessayez." + (c ? " (code : " + c + ")" : "");
 }
 
 /* Accueil : demande d'accès (création de compte) ou connexion */
