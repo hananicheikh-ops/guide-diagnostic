@@ -15,4 +15,4 @@ export const ADMIN_EMAIL = "hanani.cheikh@iav.ac.ma";
 
 // 3) Copie des photos dans votre Google Drive : collez ici l'adresse du script Google (se termine par /exec).
 //    Laissez vide pour ne pas copier les photos dans Drive.
-export const DRIVE_URL = "";
+export const DRIVE_URL = "https://script.google.com/macros/s/AKfycbyWw_Zw6qpZIeyTEoA2r9kLPe8xDOibMLeEwFD95TKHdcVqLetMdIwMVumQsjckalJwjg/exec";
