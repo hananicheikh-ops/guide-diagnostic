@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide pratique de diagnostic des maladies</title>
+<meta name="description" content="Guide pratique de diagnostic des maladies des cultures maraîchères, à accès contrôlé.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1812);--ink:light-dark(#122018,#e6eee8);--mut:light-dark(#4f6157,#9fb3a6);--card:light-dark(#eef5ef,#16251c);--line:light-dark(#d5e3d8,#26392d);--g:#17452a;--g2:light-dark(#2f7a47,#6fc08a);--acc:#d8432b;--accs:light-dark(#fbe4df,#3a1c17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,textarea{font:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--g);color:#f1f7f2}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:36px 30px}
+header h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+.sub{margin:10px 0 0;font-size:18px;color:#cfe5d5}
+.authors{margin:18px 0 0;font:600 20px Archivo,sans-serif;color:#fff}
+.authors span{display:block;font:500 13px Inter,sans-serif;color:#b9d7c2;margin-bottom:2px}
+.hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hero svg{width:100%;height:auto;filter:drop-shadow(0 4px 6px #0003)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+nav button{background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+nav button.on{background:#fff;color:var(--g);font-weight:600}
+nav .badge{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;margin-left:6px;font-size:13px}
+main{padding:28px 0 60px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.gate{max-width:620px;margin:20px auto;background:var(--card);border-radius:16px;padding:28px}
+.gate h2{font-size:30px;margin-bottom:10px}
+.gate p{margin:0 0 14px}
+.lock{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--g);color:#fff;margin-bottom:14px}
+.gate.no .lock{background:var(--acc)}
+label.f{display:block;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=search],textarea{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 20px;border-radius:10px;border:0;background:var(--g2);color:#fff;font-weight:600;cursor:pointer}
+:root .btn{color:light-dark(#fff,#0e1812)}
+.btn.red{background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.err{color:var(--acc);font-weight:600}
+.small{font-size:13px;color:var(--mut)}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.top h2{font-size:clamp(26px,3.5vw,36px)}
+.top input{max-width:320px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.crop{background:var(--card);border:2px solid transparent;border-radius:16px;padding:16px 12px 14px;text-align:center;cursor:pointer;color:var(--ink);transition:border-color .15s,transform .15s}
+.crop:hover{border-color:var(--g2);transform:translateY(-2px)}
+.crop svg{width:76px;height:76px;display:block;margin:0 auto 8px}
+.crop b{display:block;font:600 18px Archivo,sans-serif}
+.crop small{color:var(--mut);font-size:13px}
+.diag{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:start}
+.head{display:flex;gap:14px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.head svg{width:64px;height:64px}
+.head h2{font-size:clamp(28px,4vw,40px)}
+.panel{background:var(--card);border-radius:16px;padding:18px}
+.panel h3{font-size:20px;margin-bottom:4px}
+.org{margin-top:16px}
+.org h4{margin:0 0 8px;font-size:14px;color:var(--g2);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chip span{display:block;padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;line-height:1.35;min-height:44px;display:flex;align-items:center}
+.chip input:checked+span{background:var(--g2);border-color:var(--g2);color:light-dark(#fff,#0e1812);font-weight:600}
+.chip input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.res h3{font-size:22px;margin-bottom:12px}
+.dz{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
+.dz summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.dz summary::-webkit-details-marker{display:none}
+.dz summary b{font:600 18px Archivo,sans-serif}
+.dz summary i{grid-column:1/-1;color:var(--mut);font-size:14px}
+.dz.top1{border:2px solid var(--acc)}
+.pill{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--card);white-space:nowrap}
+.pill.F{background:light-dark(#e3efe6,#1d3326)}.pill.B{background:light-dark(#fdeccc,#3b2e12)}.pill.V{background:light-dark(#ecdff7,#2d2140)}.pill.N{background:light-dark(#dde9f6,#1a2a3c)}.pill.P{background:light-dark(#eee,#2a2a2a)}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.bar div{flex:1;height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+.bar div span{display:block;height:100%;background:var(--acc)}
+.body{padding:0 16px 16px}
+.body h5{margin:14px 0 4px;font-size:14px;color:var(--g2)}
+.body p{margin:0}
+.body ul{margin:0;padding-left:20px}
+.body li.hit{font-weight:600;color:var(--acc)}
+.empty{background:var(--card);border-radius:14px;padding:18px;color:var(--mut)}
+.note{margin-top:22px;padding:14px 16px;border-left:4px solid var(--acc);background:var(--accs);border-radius:8px;font-size:14px}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.req b{font:600 18px Archivo,sans-serif}
+.req p{margin:4px 0 0;font-size:14px}
+.req .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:end}
+.st{font-weight:600;font-size:13px;padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.st.wait{background:light-dark(#fdeccc,#3b2e12)}.st.ok{background:light-dark(#d9f0df,#1d3a26)}.st.no{background:var(--accs);color:var(--acc)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--g2);border-color:var(--g2);color:light-dark(#fff,#0e1812);font-weight:600}
+footer{border-top:1px solid var(--line);padding:20px 0 30px;color:var(--mut);font-size:14px}
+@media(max-width:820px){header .wrap{grid-template-columns:1fr}.hero{grid-template-columns:repeat(6,minmax(0,1fr))}.diag{grid-template-columns:1fr}}
+@media(max-width:560px){.hero{grid-template-columns:repeat(4,minmax(0,1fr))}.hero svg:nth-child(n+5){display:none}.req{grid-template-columns:1fr}.req .acts{justify-content:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.seg{display:flex;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin:6px 0 10px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--ink);cursor:pointer;font-weight:500}
+.seg button.on{background:var(--g2);color:light-dark(#fff,#0e1812);font-weight:600}
+.link{background:none;border:0;color:var(--g2);text-decoration:underline;cursor:pointer;padding:8px 0;min-height:44px}
+.ok{color:var(--g2);font-weight:600}
+.warn{padding:14px 16px;border-radius:12px;background:light-dark(#fdeccc,#3b2e12);margin-bottom:16px}
+input[type=email],input[type=password]{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border-radius:14px;padding:14px 16px;border:2px solid transparent;cursor:pointer;text-align:start;color:var(--ink);min-height:44px}
+.kpi.on{border-color:var(--g2)}
+.kpi b{display:block;font:800 36px/1 Archivo,sans-serif;margin-top:6px}
+.kpi.w b{color:#c77a00}.kpi.a b{color:var(--g2)}.kpi.r b{color:var(--acc)}
+.kpi span{font-size:14px;color:var(--mut)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tools .tabs{margin:0}.tools input{max-width:360px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td .acts{display:flex;gap:6px;flex-wrap:wrap}
+td .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.motif{max-width:260px;color:var(--mut);font-size:14px}
+#bulk .btn{margin-bottom:12px}
+.confirm{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:10}
+.confirm>div{background:var(--bg);border-radius:16px;padding:22px;max-width:440px}
+.confirm h3{font-size:22px;margin-bottom:8px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Guide pratique de diagnostic des maladies</h1>
+      <p class="sub">Cultures maraîchères : de l'observation des symptômes à la maladie probable et aux moyens de lutte.</p>
+      <p class="authors" id="authors" hidden><span>Réalisé par</span>Zahid et Hannani</p>
+      <p id="hask" hidden style="margin-top:22px"><button class="btn red" id="headAsk" type="button">Demander une autorisation d'accès</button></p>
+      <nav id="nav" hidden>
+        <button id="navCrops" class="on" type="button">Cultures</button>
+        <button id="navAdmin" type="button" hidden>Tableau de bord<span class="badge" id="badge" hidden></span></button>
+        <button id="navOut" type="button">Se déconnecter</button>
+      </nav>
+    </div>
+    <div class="hero" id="hero" aria-hidden="true"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="gate" class="gate" aria-live="polite"><p>Chargement…</p></section>
+
+  <section id="crops" hidden>
+    <div class="top">
+      <div><h2>Choisissez une culture</h2><p class="small" style="margin:6px 0 0">Sélectionnez la culture observée pour passer au diagnostic.</p></div>
+      <input id="q" type="search" placeholder="Rechercher une culture…" aria-label="Rechercher une culture">
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="diag" hidden></section>
+
+  <section id="admin" hidden>
+    <div class="top"><div><h2>Tableau de bord administrateur</h2><p class="small" style="margin:6px 0 0">Contrôlez qui peut utiliser le guide : acceptez, refusez ou révoquez les accès.</p></div>
+      <button class="btn ghost" id="csv" type="button">Exporter la liste (CSV)</button></div>
+    <div id="awarn"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="tools">
+      <div class="tabs" id="atabs"></div>
+      <input id="aq" type="search" placeholder="Rechercher un nom, un e-mail, un établissement…" aria-label="Rechercher une demande">
+    </div>
+    <div id="bulk"></div>
+    <div id="alist"></div>
+    <div id="confirm" class="confirm" hidden></div>
+  </section>
+</main>
+
+<footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.</div></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

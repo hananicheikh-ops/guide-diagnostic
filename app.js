@@ -1,0 +1,317 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { firebaseConfig, ADMIN_EMAIL } from "./config.js";
+import { ICON } from "./icons.js";
+
+const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
+const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
+
+const $ = i => document.getElementById(i);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const svg = id => `<svg viewBox="0 0 64 64">${ICON[id] || ""}</svg>`;
+const lock = '<div class="lock"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>';
+
+$("hero").innerHTML = ["tomate", "poivron", "melon", "aubergine", "pasteque", "carotte", "chou", "fraise"].map(svg).join("");
+
+/* ---------- État ---------- */
+let S = {}, D = {}, C = [];
+let state = { view: "crops", crop: null, sel: [], tab: "attente", authTab: "demande" };
+let auth, db, me = null, isAdmin = false, granted = false, unsubs = [];
+let reqs = [], acces = {};
+
+const configured = !Object.values(firebaseConfig).some(v => String(v).includes("A_REMPLIR")) && !ADMIN_EMAIL.includes("A_REMPLIR");
+
+/* ---------- Affichage des écrans ---------- */
+function hideApp() {
+  ["crops", "diag", "admin"].forEach(s => $(s).hidden = true);
+  $("authors").hidden = true; $("nav").hidden = true;
+}
+function gate(html, { ask = false, no = false } = {}) {
+  hideApp();
+  const g = $("gate"); g.hidden = false; g.className = "gate" + (no ? " no" : ""); g.innerHTML = html;
+  $("hask").hidden = !ask;
+}
+function msgErr(e) {
+  const c = e?.code || "";
+  if (c.includes("email-already-in-use")) return "Un compte existe déjà avec cet e-mail : utilisez l'onglet « Se connecter ».";
+  if (c.includes("weak-password")) return "Le mot de passe doit contenir au moins 6 caractères.";
+  if (c.includes("invalid-email")) return "Adresse e-mail invalide.";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "E-mail ou mot de passe incorrect.";
+  if (c.includes("too-many-requests")) return "Trop de tentatives. Réessayez dans quelques minutes.";
+  if (c.includes("network")) return "Problème de connexion internet. Réessayez.";
+  if (c.includes("permission-denied")) return "Opération refusée par le serveur.";
+  return "Une erreur est survenue. Réessayez.";
+}
+
+/* Accueil : demande d'accès (création de compte) ou connexion */
+function showWelcome() {
+  const d = state.authTab === "demande";
+  gate(lock + `<h2>Accès réservé</h2><p>Vous avez besoin d'une autorisation d'accès pour utiliser ce guide. Envoyez une demande : l'administrateur l'acceptera ou la refusera.</p>
+  <div class="seg" role="tablist"><button type="button" id="tabD" class="${d ? "on" : ""}">Demander l'accès</button><button type="button" id="tabC" class="${d ? "" : "on"}">Se connecter</button></div>
+  <form id="af" novalidate>
+   ${d ? `<label class="f" for="nom">Nom et prénom</label><input type="text" id="nom" required maxlength="80" autocomplete="name">
+   <label class="f" for="orgn">Établissement ou exploitation</label><input type="text" id="orgn" maxlength="120" autocomplete="organization">
+   <label class="f" for="motif">Motif de la demande</label><textarea id="motif" maxlength="500" placeholder="Ex. : étudiant en protection des plantes, technicien de serre…"></textarea>` : ""}
+   <label class="f" for="email">E-mail</label><input type="email" id="email" required autocomplete="email">
+   <label class="f" for="pwd">Mot de passe${d ? " (6 caractères minimum)" : ""}</label><input type="password" id="pwd" required minlength="6" autocomplete="${d ? "new-password" : "current-password"}">
+   <p id="aerr" class="err" hidden></p><p id="aok" class="ok" hidden></p>
+   <p style="margin-top:16px"><button class="btn" id="asend">${d ? "Envoyer la demande d'autorisation" : "Se connecter"}</button></p>
+   ${d ? '<p class="small">Votre e-mail et votre mot de passe vous serviront à vous connecter une fois la demande acceptée.</p>' : '<button type="button" class="link" id="forgot">Mot de passe oublié ?</button>'}
+  </form>`, { ask: true });
+  $("tabD").onclick = () => { state.authTab = "demande"; showWelcome(); };
+  $("tabC").onclick = () => { state.authTab = "connexion"; showWelcome(); };
+  $("forgot") && ($("forgot").onclick = async () => {
+    const em = $("email").value.trim(); const err = $("aerr"), ok = $("aok"); err.hidden = ok.hidden = true;
+    if (!em) { err.textContent = "Saisissez d'abord votre e-mail."; err.hidden = false; return; }
+    try { await sendPasswordResetEmail(auth, em); ok.textContent = "Un e-mail de réinitialisation a été envoyé."; ok.hidden = false; }
+    catch (e) { err.textContent = msgErr(e); err.hidden = false; }
+  });
+  $("af").addEventListener("submit", async e => {
+    e.preventDefault();
+    const err = $("aerr"), b = $("asend"); err.hidden = true;
+    const em = $("email").value.trim(), pw = $("pwd").value;
+    if (d && !$("nom").value.trim()) { err.textContent = "Indiquez votre nom."; err.hidden = false; return; }
+    if (!em || !pw) { err.textContent = "Indiquez votre e-mail et votre mot de passe."; err.hidden = false; return; }
+    b.disabled = true;
+    try {
+      if (d) {
+        const dem = { nom: $("nom").value.trim(), org: $("orgn").value.trim(), motif: $("motif").value.trim() };
+        pending = dem;
+        const cred = await createUserWithEmailAndPassword(auth, em, pw);
+        await updateProfile(cred.user, { displayName: dem.nom }).catch(() => {});
+      } else {
+        await signInWithEmailAndPassword(auth, em, pw);
+      }
+    } catch (e2) { pending = null; err.textContent = msgErr(e2); err.hidden = false; b.disabled = false; }
+  });
+}
+let pending = null; // demande saisie pendant la création du compte
+
+async function saveRequest(dem) {
+  await setDoc(doc(db, "demandes", me.uid), { nom: dem.nom, org: dem.org || "", motif: dem.motif || "", email: me.email || "", at: Date.now() });
+}
+
+function showRequestForm() {
+  gate(lock + `<h2>Demande d'accès</h2><p>Vous êtes connecté avec ${esc(me.email)}. Complétez votre demande : l'administrateur l'acceptera ou la refusera.</p>
+  <form id="rf"><label class="f" for="nom">Nom et prénom</label><input type="text" id="nom" required maxlength="80" value="${esc(me.displayName || "")}">
+  <label class="f" for="orgn">Établissement ou exploitation</label><input type="text" id="orgn" maxlength="120">
+  <label class="f" for="motif">Motif de la demande</label><textarea id="motif" maxlength="500"></textarea>
+  <p id="rerr" class="err" hidden></p><p style="margin-top:16px"><button class="btn" id="rsend">Envoyer la demande d'autorisation</button> <button class="btn ghost" type="button" id="lo">Se déconnecter</button></p></form>`, { ask: false });
+  $("lo").onclick = () => signOut(auth);
+  $("rf").addEventListener("submit", async e => {
+    e.preventDefault(); const b = $("rsend"); $("rerr").hidden = true;
+    if (!$("nom").value.trim()) { $("rerr").textContent = "Indiquez votre nom."; $("rerr").hidden = false; return; }
+    b.disabled = true;
+    try { await saveRequest({ nom: $("nom").value.trim(), org: $("orgn").value.trim(), motif: $("motif").value.trim() }); }
+    catch (e2) { $("rerr").textContent = msgErr(e2); $("rerr").hidden = false; b.disabled = false; }
+  });
+}
+function showWaiting() {
+  gate(lock + `<h2>Demande envoyée</h2><p>Votre demande d'accès est en attente de validation par l'administrateur. Cette page s'ouvrira automatiquement dès que l'accès sera accordé ; vous pouvez aussi revenir plus tard et vous connecter avec ${esc(me.email)}.</p><p><button class="btn ghost" type="button" id="lo">Se déconnecter</button></p>`);
+  $("lo").onclick = () => signOut(auth);
+}
+function showRefused() {
+  gate(lock + `<h2>Accès refusé</h2><p>Vous avez besoin d'une autorisation d'accès pour utiliser ce guide. Votre demande n'a pas été acceptée par l'administrateur.</p><p><button class="btn ghost" type="button" id="lo">Se déconnecter</button></p>`, { no: true });
+  $("lo").onclick = () => signOut(auth);
+}
+function showVerify() {
+  gate(lock + `<h2>Vérifiez votre e-mail d'administrateur</h2><p>Pour protéger l'espace administrateur, confirmez l'adresse ${esc(me.email)} : cliquez sur le lien reçu par e-mail, puis sur « J'ai confirmé ».</p>
+  <p id="vmsg" class="small"></p><p><button class="btn" type="button" id="vdone">J'ai confirmé</button> <button class="btn ghost" type="button" id="vsend">Renvoyer l'e-mail</button> <button class="btn ghost" type="button" id="lo">Se déconnecter</button></p>`);
+  $("lo").onclick = () => signOut(auth);
+  $("vsend").onclick = async () => { try { await sendEmailVerification(me); $("vmsg").textContent = "E-mail envoyé. Pensez à regarder dans les courriers indésirables."; } catch (e) { $("vmsg").textContent = msgErr(e); } };
+  $("vdone").onclick = async () => { await me.reload(); await me.getIdToken(true); if (auth.currentUser.emailVerified) startAdmin(); else $("vmsg").textContent = "L'adresse n'est pas encore confirmée."; };
+}
+
+/* ---------- Contenu protégé ---------- */
+async function loadContent() {
+  const s = await getDoc(doc(db, "guide", "contenu"));
+  if (!s.exists()) return false;
+  ({ S, D, C } = s.data());
+  return true;
+}
+function openApp() {
+  granted = true;
+  $("gate").hidden = true; $("hask").hidden = true;
+  $("authors").hidden = false; $("nav").hidden = false; $("navAdmin").hidden = !isAdmin;
+  show(state.view === "admin" && !isAdmin ? "crops" : state.view);
+}
+function show(v) {
+  if (v !== "admin" && !C.length) v = isAdmin ? "admin" : "crops";
+  state.view = v;
+  $("crops").hidden = v !== "crops"; $("diag").hidden = v !== "diag"; $("admin").hidden = v !== "admin";
+  $("navCrops").classList.toggle("on", v !== "admin"); $("navAdmin").classList.toggle("on", v === "admin");
+  if (v === "crops") renderCrops(); if (v === "diag") renderDiag(); if (v === "admin") renderAdmin();
+}
+
+/* ---------- Cultures ---------- */
+function renderCrops() {
+  const q = $("q").value.trim().toLowerCase();
+  $("grid").innerHTML = C.filter(c => !q || c.n.toLowerCase().includes(q)).map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id)}<b>${esc(c.n)}</b><small>${c.d.length} maladies</small></button>`).join("") || '<p class="empty">Aucune culture ne correspond.</p>';
+}
+$("grid").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; state.crop = b.dataset.c; state.sel = []; show("diag"); window.scrollTo({ top: 0 }); });
+$("q").addEventListener("input", renderCrops);
+
+/* ---------- Diagnostic ---------- */
+function renderDiag() {
+  const c = C.find(x => x.id === state.crop); if (!c) return show("crops");
+  const syms = [...new Set(c.d.flatMap(k => D[k].s))];
+  const groups = Object.keys(ORG).map(o => [o, syms.filter(s => S[s][0] === o)]).filter(g => g[1].length);
+  $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
+  <div class="head">${svg(c.id)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
+  <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies répertoriées pour cette culture.</p>
+  ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
+  <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
+  <div class="res" id="res"></div></div>`;
+  $("back").onclick = () => { show("crops"); window.scrollTo({ top: 0 }); };
+  $("reset").onclick = () => { state.sel = []; renderDiag(); };
+  $("diag").querySelector(".panel").addEventListener("change", e => {
+    if (e.target.type !== "checkbox") return; const v = e.target.value;
+    state.sel = e.target.checked ? [...state.sel, v] : state.sel.filter(x => x !== v); renderRes(c);
+  });
+  renderRes(c);
+}
+function card(k, m, pct, first) {
+  const d = D[k];
+  return `<details class="dz${first ? " top1" : ""}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
+  <div class="body"><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
+  <h5>Conditions favorables</h5><p>${esc(d.c)}</p><h5>Moyens de lutte</h5><p>${esc(d.l)}</p></div></details>`;
+}
+function renderRes(c) {
+  const sel = state.sel; let h;
+  if (!sel.length) {
+    h = `<h3>Maladies : ${esc(c.n.toLowerCase())}</h3><div class="empty" style="margin-bottom:14px">Aucun symptôme coché : voici toutes les maladies répertoriées. Cochez les symptômes à gauche pour obtenir un diagnostic orienté.</div>` + c.d.map(k => card(k, 0, null, false)).join("");
+  } else {
+    const r = c.d.map(k => { const s = D[k].s, m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
+    const rest = c.d.filter(k => !r.some(x => x.k === k));
+    h = `<h3>Diagnostic probable</h3>` + (r.length ? r.map((x, i) => card(x.k, x.m, x.p, i === 0)).join("") : '<div class="empty">Aucune maladie de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.</div>')
+      + (rest.length ? `<details class="dz" style="margin-top:18px"><summary><b>Autres maladies de la culture (${rest.length})</b></summary><div class="body">${rest.map(k => card(k, 0, null, false)).join("")}</div></details>` : "");
+  }
+  $("res").innerHTML = h + '<div class="note">Orientation à confirmer : plusieurs maladies peuvent coexister, et certains symptômes (carences, ravageurs, stress) leur ressemblent. En cas de doute, envoyez un échantillon à un laboratoire de diagnostic.</div>';
+}
+
+/* ---------- Administration ---------- */
+async function renderWarn() {
+  let h = "";
+  if (!C.length) h = `<div class="warn"><b>Le contenu du guide n'est pas encore installé.</b><p style="margin:6px 0 10px">Cliquez une seule fois sur ce bouton pour l'enregistrer dans la base protégée.</p><button class="btn" type="button" id="install">Installer le contenu du guide</button> <span id="imsg" class="small"></span></div>`;
+  else {
+    let seedOnline = false;
+    try { const r = await fetch("seed.js", { method: "HEAD", cache: "no-store" }); seedOnline = r.ok; } catch (e) {}
+    if (seedOnline) h = `<div class="warn"><b>Dernière étape de sécurité :</b> le contenu est installé. Supprimez maintenant le fichier <code>seed.js</code> de votre site : tant qu'il est en ligne, n'importe qui peut lire le contenu sans autorisation.</div>`;
+  }
+  $("awarn").innerHTML = h;
+  $("install") && ($("install").onclick = async () => {
+    const b = $("install"); b.disabled = true; $("imsg").textContent = "Installation…";
+    try {
+      const { CONTENU } = await import("./seed.js");
+      await setDoc(doc(db, "guide", "contenu"), CONTENU);
+      await loadContent(); $("imsg").textContent = ""; renderWarn(); renderCrops();
+    } catch (e) { b.disabled = false; $("imsg").textContent = e?.code ? msgErr(e) : "Fichier seed.js introuvable : remettez-le sur le site le temps de l'installation."; }
+  });
+}
+const ST = id => acces[id]?.statut === "accepte" ? "accepte" : acces[id]?.statut === "refuse" ? "refuse" : "attente";
+const LAB = { toutes: "Toutes", attente: "En attente", accepte: "Acceptées", refuse: "Refusées" };
+const ONE = { attente: "En attente", accepte: "Accès accordé", refuse: "Refusé" };
+const fmt = t => t ? new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
+const fmtH = t => t ? new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+function filtered() {
+  const q = ($("aq").value || "").trim().toLowerCase();
+  return reqs.filter(r => (state.tab === "toutes" || ST(r.id) === state.tab) && (!q || [r.nom, r.email, r.org, r.motif].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+function renderAdmin() {
+  const n = { toutes: reqs.length, attente: 0, accepte: 0, refuse: 0 }; reqs.forEach(r => n[ST(r.id)]++);
+  $("badge").textContent = n.attente; $("badge").hidden = !n.attente;
+  if (state.view !== "admin") return;
+  const cls = { toutes: "", attente: "w", accepte: "a", refuse: "r" };
+  $("kpis").innerHTML = Object.keys(LAB).map(k => `<button type="button" class="kpi ${cls[k]}${state.tab === k ? " on" : ""}" data-t="${k}"><span>${k === "toutes" ? "Demandes reçues" : LAB[k]}</span><b>${n[k]}</b></button>`).join("");
+  $("atabs").innerHTML = Object.keys(LAB).map(k => `<button type="button" data-t="${k}" class="${state.tab === k ? "on" : ""}">${LAB[k]} (${n[k]})</button>`).join("");
+  const list = filtered();
+  const pend = list.filter(r => ST(r.id) === "attente").length;
+  $("bulk").innerHTML = pend > 1 ? `<button class="btn" type="button" id="allOk">Accepter les ${pend} demandes en attente affichées</button>` : "";
+  $("alist").innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Utilisateur</th><th>Établissement</th><th>Motif</th><th>Demande</th><th>Statut</th><th>Dernière visite</th><th>Actions</th></tr></thead><tbody>${list.map(r => {
+    const s = ST(r.id), d = acces[r.id];
+    return `<tr><td><b>${esc(r.nom || "Sans nom")}</b><br><span class="small">${esc(r.email)}</span></td><td>${esc(r.org)}</td><td class="motif">${esc(r.motif)}</td><td>${fmt(r.at)}</td>
+    <td><span class="st ${s === "attente" ? "wait" : s === "accepte" ? "ok" : "no"}">${ONE[s]}</span>${d?.at ? `<br><span class="small">le ${fmt(d.at)}</span>` : ""}</td>
+    <td>${s === "accepte" ? (r.vu ? fmtH(r.vu) : '<span class="small">Jamais</span>') : ""}</td>
+    <td><div class="acts">${s !== "accepte" ? `<button class="btn" data-a="accepte" data-id="${esc(r.id)}" type="button">Accepter</button>` : ""}${s !== "refuse" ? `<button class="btn red" data-a="refuse" data-id="${esc(r.id)}" type="button">${s === "accepte" ? "Révoquer" : "Refuser"}</button>` : ""}<button class="btn ghost" data-a="suppr" data-id="${esc(r.id)}" type="button">Supprimer</button></div></td></tr>`;
+  }).join("")}</tbody></table></div>` : `<div class="empty">${reqs.length ? "Aucune demande ne correspond." : "Aucune demande reçue pour le moment. Partagez l'adresse du site : les demandes apparaîtront ici."}</div>`;
+  labelCells();
+}
+function labelCells() {
+  const t = $("alist").querySelector("table"); if (!t) return;
+  const h = [...t.rows[0].cells].map(c => c.textContent);
+  [...t.tBodies[0].rows].forEach(r => [...r.cells].forEach((c, i) => c.dataset.l = h[i]));
+}
+function ask(title, text, label, fn) {
+  const c = $("confirm"); c.hidden = false;
+  c.innerHTML = `<div role="dialog" aria-modal="true"><h3>${title}</h3><p>${text}</p><p style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="cOk">${label}</button><button class="btn ghost" type="button" id="cNo">Annuler</button></p><p id="cErr" class="err" hidden></p></div>`;
+  $("cNo").onclick = () => c.hidden = true; $("cOk").focus();
+  $("cOk").onclick = async () => { $("cOk").disabled = true; try { await fn(); c.hidden = true; } catch (e) { $("cErr").textContent = msgErr(e); $("cErr").hidden = false; $("cOk").disabled = false; } };
+}
+const decide = (id, statut) => setDoc(doc(db, "acces", id), { statut, at: Date.now() });
+$("kpis").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { state.tab = b.dataset.t; renderAdmin(); } });
+$("atabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { state.tab = b.dataset.t; renderAdmin(); } });
+$("aq").addEventListener("input", renderAdmin);
+$("bulk").addEventListener("click", e => {
+  if (e.target.id !== "allOk") return;
+  const ids = filtered().filter(r => ST(r.id) === "attente").map(r => r.id);
+  ask("Tout accepter ?", `${ids.length} personnes recevront l'accès au guide.`, "Accepter tout", () => Promise.all(ids.map(id => decide(id, "accepte"))));
+});
+$("alist").addEventListener("click", async e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const id = b.dataset.id, r = reqs.find(x => x.id === id), who = esc(r?.nom || r?.email || "cette personne");
+  if (b.dataset.a === "suppr") return ask("Supprimer la demande ?", `La demande de ${who} sera effacée et son accès retiré. Elle pourra envoyer une nouvelle demande.`, "Supprimer", async () => { await deleteDoc(doc(db, "acces", id)); await deleteDoc(doc(db, "demandes", id)); });
+  if (b.dataset.a === "refuse" && ST(id) === "accepte") return ask("Révoquer l'accès ?", `${who} ne pourra plus consulter le guide.`, "Révoquer", () => decide(id, "refuse"));
+  b.disabled = true;
+  try { await decide(id, b.dataset.a); } catch (err) { b.disabled = false; b.textContent = "Échec, réessayer"; }
+});
+$("csv").onclick = () => {
+  const rows = [["Nom", "E-mail", "Établissement", "Motif", "Date de demande", "Statut", "Décision le", "Dernière visite"], ...filtered().map(r => [r.nom, r.email, r.org, r.motif, fmt(r.at), ONE[ST(r.id)], fmt(acces[r.id]?.at), fmtH(r.vu)])];
+  const csv = "\ufeff" + rows.map(l => l.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "demandes-acces.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("navCrops").onclick = () => show(state.crop && state.view === "admin" ? "diag" : "crops");
+$("navAdmin").onclick = () => show("admin");
+$("navOut").onclick = () => signOut(auth);
+$("headAsk").onclick = () => { state.authTab = "demande"; showWelcome(); $("nom")?.focus(); $("gate").scrollIntoView({ behavior: "smooth", block: "center" }); };
+
+async function startAdmin() {
+  try { await loadContent(); } catch (e) {}
+  state.view = "admin";
+  openApp(); renderWarn();
+  unsubs.push(onSnapshot(collection(db, "demandes"), s => { reqs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmin(); }));
+  unsubs.push(onSnapshot(collection(db, "acces"), s => { acces = {}; s.docs.forEach(d => acces[d.id] = d.data()); renderAdmin(); }));
+}
+
+/* ---------- Démarrage ---------- */
+if (!configured) {
+  gate(lock + `<h2>Configuration à terminer</h2><p>Renseignez la configuration Firebase et l'e-mail administrateur dans <code>config.js</code> (voir le fichier LISEZMOI.md).</p>`);
+} else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app); auth.languageCode = "fr"; db = getFirestore(app);
+  onAuthStateChanged(auth, async u => {
+    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {};
+    if (!u) return showWelcome();
+    gate("<p>Vérification de votre accès…</p>");
+    if ((u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      isAdmin = true;
+      if (!u.emailVerified) { sendEmailVerification(u).catch(() => {}); return showVerify(); }
+      return startAdmin();
+    }
+    if (pending) { const p = pending; pending = null; try { await saveRequest(p); } catch (e) {} }
+    let a, r, aL = false, rL = false;
+    const upd = async () => {
+      if (!aL || !rL) return;
+      if (a?.statut === "accepte") {
+        if (granted) return;
+        try { if (await loadContent()) { setDoc(doc(db, "demandes", u.uid), { vu: Date.now() }, { merge: true }).catch(() => {}); return openApp(); } } catch (e) {}
+        return gate(lock + `<h2>Accès accordé</h2><p>Le contenu du guide n'est pas encore disponible. Réessayez un peu plus tard.</p><p><button class="btn ghost" type="button" id="lo">Se déconnecter</button></p>`), ($("lo").onclick = () => signOut(auth));
+      }
+      granted = false; S = {}; D = {}; C = [];
+      if (a?.statut === "refuse") showRefused(); else if (r) showWaiting(); else if (!$("rf")) showRequestForm();
+    };
+    unsubs.push(onSnapshot(doc(db, "acces", u.uid), s => { a = s.exists() ? s.data() : null; aL = true; upd(); }, () => { aL = true; a = null; upd(); }));
+    unsubs.push(onSnapshot(doc(db, "demandes", u.uid), s => { r = s.exists() ? s.data() : null; rL = true; upd(); }, () => { rL = true; r = null; upd(); }));
+  });
+}

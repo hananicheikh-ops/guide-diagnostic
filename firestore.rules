@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Remplacez l'adresse ci-dessous par votre e-mail d'administrateur (le même que dans config.js).
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "hanani.cheikh@iav.ac.ma"
+        && request.auth.token.email_verified == true;
+    }
+    function isSelf(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function approved() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/acces/$(request.auth.uid))
+        && get(/databases/$(database)/documents/acces/$(request.auth.uid)).data.statut == "accepte";
+    }
+
+    // Demandes d'accès : chaque utilisateur crée la sienne, seul l'administrateur voit toutes les demandes.
+    match /demandes/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow create, update: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(["nom", "org", "motif", "email", "at", "vu"])
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 80
+        && request.resource.data.org is string && request.resource.data.org.size() <= 120
+        && request.resource.data.motif is string && request.resource.data.motif.size() <= 500;
+      allow delete: if isAdmin();
+    }
+
+    // Décisions : écrites uniquement par l'administrateur.
+    match /acces/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow write: if isAdmin();
+    }
+
+    // Contenu du guide : lisible uniquement par les personnes acceptées.
+    match /guide/{doc} {
+      allow read: if isAdmin() || approved();
+      allow write: if isAdmin();
+    }
+  }
+}
