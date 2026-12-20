@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL } from "./config.js";
-import { ICON, PESTS } from "./icons.js";
+import { firebaseConfig, ADMIN_EMAIL } from "./config.js?v=4";
+import { ICON, PESTS } from "./icons.js?v=4";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
