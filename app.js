@@ -1,12 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=15";
-import { ICON } from "./icons.js?v=15";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=15";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=17";
+import { ICON } from "./icons.js?v=17";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=17";
 
-const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
-const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
+const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble abiotique" };
+const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
 
 const $ = i => document.getElementById(i);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -180,7 +180,7 @@ function show(v) {
 /* ---------- Cultures ---------- */
 function renderCrops() {
   const q = $("q").value.trim().toLowerCase();
-  $("grid").innerHTML = C.filter(c => !q || c.n.toLowerCase().includes(q)).map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id, c.n)}<b>${esc(c.n)}</b><small>${c.d.length} maladies</small></button>`).join("") || '<p class="empty">Aucune culture ne correspond.</p>';
+  $("grid").innerHTML = C.filter(c => !q || c.n.toLowerCase().includes(q)).map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id, c.n)}<b>${esc(c.n)}</b><small>${c.d.length} maladies et troubles</small></button>`).join("") || '<p class="empty">Aucune culture ne correspond.</p>';
 }
 $("grid").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; state.crop = b.dataset.c; state.sel = []; show("diag"); window.scrollTo({ top: 0 }); });
 $("q").addEventListener("input", renderCrops);
@@ -192,7 +192,7 @@ function renderDiag() {
   const groups = Object.keys(ORG).map(o => [o, syms.filter(s => S[s][0] === o)]).filter(g => g[1].length);
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
   <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
-  <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies répertoriées pour cette culture.</p>
+  <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
   ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
   <div class="res" id="res"></div></div>
@@ -234,7 +234,7 @@ function card(k, m, pct, first) {
   const d = D[k];
   return `<details class="dz${first ? " top1" : ""}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
   <div class="body"><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
-  <h5>Conditions favorables</h5><p>${esc(d.c)}</p><h5>Moyens de lutte</h5><p>${esc(d.l)}</p></div></details>`;
+  <h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
 }
 function rank(c, sel) {
   return c.d.map(k => { const s = D[k].s, m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
@@ -394,8 +394,20 @@ async function renderWarn() {
     let seedOnline = false;
     try { const r = await fetch("seed.js", { method: "HEAD", cache: "no-store" }); seedOnline = r.ok; } catch (e) {}
     if (seedOnline) h = `<div class="warn"><b>Dernière étape de sécurité :</b> le contenu est installé. Supprimez maintenant le fichier <code>seed.js</code> de votre site : tant qu'il est en ligne, n'importe qui peut lire le contenu sans autorisation.</div>`;
+    h += `<details class="upd"><summary>Mettre à jour le contenu du guide</summary><p class="small">Choisissez le fichier de contenu (.json) qui vous a été fourni. Il remplace le contenu actuel (${Object.keys(D).length} fiches, ${Object.keys(S).length} symptômes).</p><label class="btn ghost" for="impF">Choisir le fichier…</label><input type="file" id="impF" accept=".json,application/json" class="sr"> <span id="imsg" class="small" role="status"></span></details>`;
   }
   $("awarn").innerHTML = h;
+  $("impF") && ($("impF").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; $("imsg").textContent = "Mise à jour…";
+    try {
+      const n = JSON.parse(await f.text());
+      const ok = n && n.S && n.D && Array.isArray(n.C) && n.C.every(c => c.id && c.n && Array.isArray(c.d) && c.d.every(k => n.D[k])) && Object.values(n.D).every(d => d.n && Array.isArray(d.s) && d.s.every(x => n.S[x]));
+      if (!ok) throw new Error("format");
+      await setDoc(doc(db, "guide", "contenu"), { S: n.S, D: n.D, C: n.C });
+      await loadContent(); renderCrops(); await renderWarn(); $("imsg").textContent = `Contenu mis à jour : ${Object.keys(D).length} fiches, ${Object.keys(S).length} symptômes.`;
+    } catch (err) { $("imsg").textContent = err?.code ? msgErr(err) : "Fichier invalide : ce n'est pas un fichier de contenu du guide."; }
+    e.target.value = "";
+  });
   $("install") && ($("install").onclick = async () => {
     const b = $("install"); b.disabled = true; $("imsg").textContent = "Installation…";
     try {

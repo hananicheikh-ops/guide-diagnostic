@@ -89,3 +89,9 @@ Après cette mise à jour, **recollez `firestore.rules` dans Firebase** (Firesto
 ## Modifier le contenu plus tard
 
 Le contenu est stocké dans Firestore (collection `guide`, document `contenu`). Pour le changer : remettez un `seed.js` modifié sur le site, supprimez le document `guide/contenu` dans la console Firestore, cliquez à nouveau sur **Installer le contenu du guide**, puis supprimez `seed.js`.
+
+## Mettre à jour le contenu du guide
+
+Le contenu (maladies, troubles, symptômes) est stocké dans la base protégée, pas sur le site.
+Pour le mettre à jour : connectez-vous en administrateur → **Tableau de bord** → **Mettre à jour le contenu du guide** → choisissez le fichier `contenu-guide.json` fourni.
+Ne mettez jamais ce fichier sur GitHub : il est lisible par tous.
