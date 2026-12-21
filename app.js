@@ -27,7 +27,7 @@ const configured = !Object.values(firebaseConfig).some(v => String(v).includes("
 /* ---------- Affichage des écrans ---------- */
 function hideApp() {
   ["crops", "diag", "admin", "obs"].forEach(s => $(s).hidden = true);
-  $("authors").hidden = true; $("nav").hidden = true;
+  $("nav").hidden = true;
 }
 function gate(html, { ask = false, no = false } = {}) {
   hideApp(); closeAboutSilently();
@@ -163,7 +163,7 @@ async function loadContent() {
 function openApp() {
   granted = true;
   $("gate").hidden = true; $("hask").hidden = true;
-  $("authors").hidden = false; $("nav").hidden = false; $("navAdmin").hidden = !isAdmin;
+  $("nav").hidden = false; $("navAdmin").hidden = !isAdmin;
   $("navObsT").textContent = isAdmin ? "Observations reçues" : "Mes observations";
   watchObs();
   show(state.view === "admin" && !isAdmin ? "crops" : state.view);
