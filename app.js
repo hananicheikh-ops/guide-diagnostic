@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=13";
-import { ICON, PESTS } from "./icons.js?v=13";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=14";
+import { ICON, PESTS } from "./icons.js?v=14";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -119,12 +119,36 @@ function showRefused() {
   gate(lock + `<h2>Accès refusé</h2><p>Vous avez besoin d'une autorisation d'accès pour utiliser ce guide. Votre demande n'a pas été acceptée par l'administrateur.</p><p><button class="btn ghost" type="button" id="lo">Se déconnecter</button></p>`, { no: true });
   $("lo").onclick = () => signOut(auth);
 }
+const verifSettings = () => ({ url: location.origin + location.pathname });
+function sendVerifOnce(u) {
+  const k = "verif:" + u.uid; let last = 0;
+  try { last = +localStorage.getItem(k) || 0; } catch (e) {}
+  if (Date.now() - last < 3600e3) return; // un seul e-mail par heure : chaque nouvel envoi rend les liens précédents inutilisables
+  try { localStorage.setItem(k, String(Date.now())); } catch (e) {}
+  sendEmailVerification(u, verifSettings()).catch(() => {});
+}
 function showVerify() {
-  gate(lock + `<h2>Vérifiez votre e-mail d'administrateur</h2><p>Pour protéger l'espace administrateur, confirmez l'adresse ${esc(me.email)} : cliquez sur le lien reçu par e-mail, puis sur « J'ai confirmé ».</p>
-  <p id="vmsg" class="small"></p><p><button class="btn" type="button" id="vdone">J'ai confirmé</button> <button class="btn ghost" type="button" id="vsend">Renvoyer l'e-mail</button> <button class="btn ghost" type="button" id="lo">Se déconnecter</button></p>`);
+  gate(lock + `<h2>Vérifiez votre e-mail d'administrateur</h2><p>Pour protéger l'espace administrateur, confirmez l'adresse ${esc(me.email)} : ouvrez <b>le dernier</b> e-mail reçu de Firebase (regardez aussi les courriers indésirables) et cliquez sur le lien. Cette page s'ouvrira toute seule dès que l'adresse sera confirmée.</p>
+  <p id="vmsg" class="small" role="status"></p><p class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="vdone">J'ai confirmé</button><button class="btn ghost" type="button" id="vsend">Renvoyer l'e-mail</button><button class="btn ghost" type="button" id="lo">Se déconnecter</button></p>`);
   $("lo").onclick = () => signOut(auth);
-  $("vsend").onclick = async () => { try { await sendEmailVerification(me); $("vmsg").textContent = "E-mail envoyé. Pensez à regarder dans les courriers indésirables."; } catch (e) { $("vmsg").textContent = msgErr(e); } };
-  $("vdone").onclick = async () => { await me.reload(); await me.getIdToken(true); if (auth.currentUser.emailVerified) startAdmin(); else $("vmsg").textContent = "L'adresse n'est pas encore confirmée."; };
+  let done = false;
+  const check = async () => {
+    if (done || !auth.currentUser) return false;
+    try { await auth.currentUser.reload(); } catch (e) { return false; }
+    if (!auth.currentUser.emailVerified) return false;
+    done = true; clearInterval(t);
+    try { await auth.currentUser.getIdToken(true); } catch (e) {}
+    me = auth.currentUser; startAdmin(); return true;
+  };
+  const t = setInterval(check, 4000); unsubs.push(() => clearInterval(t));
+  $("vsend").onclick = async () => {
+    try { await sendEmailVerification(me, verifSettings()); try { localStorage.setItem("verif:" + me.uid, String(Date.now())); } catch (e) {} $("vmsg").textContent = "Nouvel e-mail envoyé. Utilisez uniquement ce dernier e-mail : les liens des précédents ne fonctionnent plus."; }
+    catch (e) { $("vmsg").textContent = msgErr(e); }
+  };
+  $("vdone").onclick = async () => {
+    $("vmsg").textContent = "Vérification…";
+    if (!(await check())) $("vmsg").textContent = "L'adresse n'est pas encore confirmée. Si le lien affichait « expiré » ou « déjà utilisé », cliquez sur « Renvoyer l'e-mail » et utilisez ce nouveau lien.";
+  };
 }
 
 /* ---------- Contenu protégé ---------- */
@@ -538,7 +562,7 @@ if (!configured) {
     if (!isOwner) { try { extra = (await getDoc(doc(db, "admins", em))).exists(); } catch (e) {} }
     if (isOwner || extra) {
       isAdmin = true;
-      if (!u.emailVerified) { sendEmailVerification(u).catch(() => {}); return showVerify(); }
+      if (!u.emailVerified) { sendVerifOnce(u); return showVerify(); }
       return startAdmin();
     }
     if (pending) { const p = pending; pending = null; try { await saveRequest(p); } catch (e) {} }
