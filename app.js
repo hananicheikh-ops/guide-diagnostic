@@ -1,18 +1,20 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=14";
-import { ICON, PESTS } from "./icons.js?v=14";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=15";
+import { ICON } from "./icons.js?v=15";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=15";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
 
 const $ = i => document.getElementById(i);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const svg = id => `<svg viewBox="0 0 64 64">${ICON[id] || ""}</svg>`;
+const svg = (id, n = "") => CROP_PHOTOS.includes(id) ? `<img class="ph" src="img/crops/${id}.jpg" alt="${esc(n)}" loading="lazy" width="360" height="360">` : `<svg viewBox="0 0 64 64">${ICON[id] || ""}</svg>`;
 const lock = '<div class="lock"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>';
 
-$("hero").innerHTML = PESTS.map(([n, p]) => `<figure><svg viewBox="0 0 64 64">${p}</svg><figcaption>${n}</figcaption></figure>`).join("");
+$("hero").innerHTML = PEST_PHOTOS.map(([k, n]) => `<figure><img src="img/pests/${k}.jpg" alt="${n}" width="360" height="360"><figcaption>${n}</figcaption></figure>`).join("");
+$("credits").innerHTML = CREDITS.map(([s, a, l, u]) => `<li>${s} : <a href="${u}" target="_blank" rel="noopener">${a}</a>, ${l}</li>`).join("");
 
 /* ---------- État ---------- */
 let S = {}, D = {}, C = [];
@@ -178,7 +180,7 @@ function show(v) {
 /* ---------- Cultures ---------- */
 function renderCrops() {
   const q = $("q").value.trim().toLowerCase();
-  $("grid").innerHTML = C.filter(c => !q || c.n.toLowerCase().includes(q)).map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id)}<b>${esc(c.n)}</b><small>${c.d.length} maladies</small></button>`).join("") || '<p class="empty">Aucune culture ne correspond.</p>';
+  $("grid").innerHTML = C.filter(c => !q || c.n.toLowerCase().includes(q)).map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id, c.n)}<b>${esc(c.n)}</b><small>${c.d.length} maladies</small></button>`).join("") || '<p class="empty">Aucune culture ne correspond.</p>';
 }
 $("grid").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; state.crop = b.dataset.c; state.sel = []; show("diag"); window.scrollTo({ top: 0 }); });
 $("q").addEventListener("input", renderCrops);
@@ -189,7 +191,7 @@ function renderDiag() {
   const syms = [...new Set(c.d.flatMap(k => D[k].s))];
   const groups = Object.keys(ORG).map(o => [o, syms.filter(s => S[s][0] === o)]).filter(g => g[1].length);
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
-  <div class="head">${svg(c.id)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
+  <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
   <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies répertoriées pour cette culture.</p>
   ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
