@@ -60,6 +60,16 @@ service cloud.firestore {
       allow delete: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
     }
 
+    // Galerie : photos de terrain validées par un administrateur, visibles par les personnes acceptées.
+    match /galerie/{id} {
+      allow read: if isAdmin() || approved();
+      allow create: if isAdmin()
+        && request.resource.data.k is string && request.resource.data.k.size() <= 40
+        && request.resource.data.photo is string && request.resource.data.photo.size() < 900000
+        && request.resource.data.legende is string && request.resource.data.legende.size() <= 200;
+      allow delete: if isAdmin();
+    }
+
     // Contenu du guide : lisible uniquement par les personnes acceptées.
     match /guide/{doc} {
       allow read: if isAdmin() || approved();

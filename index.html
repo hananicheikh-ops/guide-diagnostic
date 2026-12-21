@@ -152,6 +152,8 @@ td .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .ticks li,.types li{padding:9px 0;border-bottom:1px solid var(--line)}
 .ticks li::before{content:"✓";color:var(--g2);font-weight:700;margin-inline-end:8px}
 .types .pill{margin-inline-end:8px}
+.gphs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.gph{position:relative;border:0;padding:0;border-radius:10px;overflow:hidden;cursor:zoom-in;background:var(--card);width:112px;height:84px}.gph img{width:100%;height:100%;object-fit:cover;display:block}.gph.val span{position:absolute;left:4px;bottom:4px;font-size:11px;background:#17452acc;color:#fff;padding:1px 6px;border-radius:999px}
+.addg{margin-top:10px}.addg summary{cursor:pointer;font-weight:600;font-size:14px}.addg select,.addg input{width:100%}
 .upd{margin:10px 0 16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px}.upd summary{cursor:pointer;font-weight:600}.upd p{margin:8px 0 10px}
 .crops-list{background:var(--card);border-radius:14px;padding:16px 18px;font-size:17px;margin:0 0 30px}
 .ab-box{background:var(--card);border-radius:14px;padding:20px}
@@ -299,11 +301,12 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
     </div>
     <div id="bulk"></div>
     <div id="alist"></div>
-    <div id="confirm" class="confirm" hidden></div>
   </section>
 </main>
+<div id="lb" class="confirm" hidden></div>
+<div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>

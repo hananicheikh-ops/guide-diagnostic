@@ -95,3 +95,9 @@ Le contenu est stocké dans Firestore (collection `guide`, document `contenu`). 
 Le contenu (maladies, troubles, symptômes) est stocké dans la base protégée, pas sur le site.
 Pour le mettre à jour : connectez-vous en administrateur → **Tableau de bord** → **Mettre à jour le contenu du guide** → choisissez le fichier `contenu-guide.json` fourni.
 Ne mettez jamais ce fichier sur GitHub : il est lisible par tous.
+
+## Galerie de photos de symptômes
+
+Chaque fiche affiche des photos de référence (Wikimedia Commons, auteur et licence visibles en agrandissant la photo) et les photos de terrain que vous avez validées.
+Pour valider une photo : **Observations reçues** → **Ajouter cette photo à la galerie** → choisissez la fiche → **Ajouter à la galerie**. Pour la retirer, ouvrez-la dans la fiche → **Retirer de la galerie**.
+Les règles Firestore doivent contenir le bloc `match /galerie/{id}` (voir `firestore.rules`).

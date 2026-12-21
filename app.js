@@ -1,9 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=17";
-import { ICON } from "./icons.js?v=17";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=17";
+import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=18";
+import { ICON } from "./icons.js?v=18";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=18";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble abiotique" };
 const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -233,9 +233,38 @@ function renderDiag() {
 function card(k, m, pct, first) {
   const d = D[k];
   return `<details class="dz${first ? " top1" : ""}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
-  <div class="body"><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
+  <div class="body"><div class="gal" data-gal="${esc(k)}">${galHtml(k)}</div><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
   <h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
 }
+/* ---------- Galerie de photos de symptômes ---------- */
+let galCache = {};
+function galHtml(k) {
+  const ref = (D[k].ph || []).map((p, i) => `<button type="button" class="gph" data-lb="r:${esc(k)}:${i}"><img src="img/sym/${esc(p[0])}.jpg" alt="${esc(D[k].n)} : photo de référence" loading="lazy"></button>`);
+  const val = (galCache[k] || []).filter(g => okPhoto(g.photo)).map(g => `<button type="button" class="gph val" data-lb="g:${esc(k)}:${esc(g.id)}"><img src="${g.photo}" alt="${esc(D[k].n)} : photo validée" loading="lazy"><span>Terrain</span></button>`);
+  const all = [...ref, ...val];
+  return all.length ? `<h5>Photos de symptômes</h5><div class="gphs">${all.join("")}</div>` : "";
+}
+async function loadGal(k) {
+  if (galCache[k]) return;
+  galCache[k] = [];
+  try { const r = await getDocs(query(collection(db, "galerie"), where("k", "==", k))); galCache[k] = r.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.at || 0) - (b.at || 0)); } catch (e) { delete galCache[k]; return; }
+  document.querySelectorAll(`[data-gal="${CSS.escape(k)}"]`).forEach(el => el.innerHTML = galHtml(k));
+}
+document.addEventListener("toggle", e => { const g = e.target.querySelector?.(":scope > .body > .gal"); if (e.target.open && g) loadGal(g.dataset.gal); }, true);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-lb]"); if (!b) return;
+  const [t, k, i] = b.dataset.lb.split(":"); const d = D[k]; if (!d) return;
+  let img, cap;
+  if (t === "r") { const p = d.ph[+i]; img = `img/sym/${esc(p[0])}.jpg`; cap = `${p[1] ? esc(p[1]) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p[4])}" target="_blank" rel="noopener">${esc(p[2])}</a>, ${esc(p[3])} (Wikimedia Commons)</span>`; }
+  else { const g = (galCache[k] || []).find(x => x.id === i); if (!g || !okPhoto(g.photo)) return; img = g.photo; cap = `${g.legende ? esc(g.legende) + "<br>" : ""}<span class="small">Photo de terrain validée${g.cropName ? " · " + esc(g.cropName) : ""} · ${fmt(g.at)}</span>`; }
+  const m = $("lb"); m.hidden = false;
+  m.innerHTML = `<div class="zoomb"><img src="${img}" alt="${esc(d.n)}"><p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i><br>${cap}</p><p class="acts" style="justify-content:center">${t === "g" && isAdmin ? `<button class="btn ghost" type="button" id="lbDel">Retirer de la galerie</button>` : ""}<button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
+  $("lbX").onclick = () => { m.hidden = true; m.innerHTML = ""; };
+  $("lbDel") && ($("lbDel").onclick = () => { m.hidden = true; ask("Retirer cette photo de la galerie ?", "Elle ne sera plus visible dans la fiche. L'observation d'origine n'est pas modifiée.", "Retirer", async () => { await deleteDoc(doc(db, "galerie", i)); galCache[k] = (galCache[k] || []).filter(x => x.id !== i); document.querySelectorAll(`[data-gal="${CSS.escape(k)}"]`).forEach(el => el.innerHTML = galHtml(k)); }); });
+});
+$("lb").addEventListener("click", e => { if (e.target.id === "lb") { e.target.hidden = true; e.target.innerHTML = ""; } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lb").hidden) { $("lb").hidden = true; $("lb").innerHTML = ""; } });
+
 function rank(c, sel) {
   return c.d.map(k => { const s = D[k].s, m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
 }
@@ -367,6 +396,7 @@ function renderObs() {
         ${o.comment ? `<p><span class="lbl">Commentaire</span>${esc(o.comment)}</p>` : ""}
         ${o.avis ? `<div class="avis"><span class="lbl">Avis de l'expert · ${fmt(o.avisAt)}</span>${esc(o.avis)}</div>` : `<p><span class="st wait">En attente de l'avis de l'expert</span></p>`}
         ${isAdmin ? `<label class="f" for="av-${esc(o.id)}">${o.avis ? "Modifier l'avis" : "Votre avis"}</label><textarea id="av-${esc(o.id)}" maxlength="1500" placeholder="Ex. : symptômes typiques de mildiou. Traitez rapidement et aérez la serre.">${esc(o.avis || "")}</textarea>` : ""}
+        ${isAdmin && okPhoto(o.photo) && c ? `<details class="addg"><summary>Ajouter cette photo à la galerie</summary><label class="f" for="gk-${esc(o.id)}">Fiche concernée</label><select id="gk-${esc(o.id)}">${c.d.filter(k => D[k]).map(k => `<option value="${esc(k)}"${(o.top || [])[0] === k ? " selected" : ""}>${esc(D[k].n)}</option>`).join("")}</select><label class="f" for="gl-${esc(o.id)}">Légende (facultatif)</label><input id="gl-${esc(o.id)}" maxlength="200" placeholder="Ex. : taches typiques sur feuille, serre, Souss, mars"><p style="margin-top:8px"><button class="btn ghost" type="button" data-addg="${esc(o.id)}">Ajouter à la galerie</button> <span class="small" id="gm-${esc(o.id)}" role="status"></span></p></details>` : ""}
         <p class="acts" style="margin-top:10px">${isAdmin ? `<button class="btn" type="button" data-avis="${esc(o.id)}">${o.avis ? "Mettre à jour l'avis" : "Envoyer l'avis"}</button>` : ""}<button class="btn ghost" type="button" data-del="${esc(o.id)}">Supprimer</button></p>
       </div></article>`;
   }).join("");
@@ -375,7 +405,18 @@ function renderObs() {
   if (!isAdmin) obs.filter(o => o.avis && !o.lu).forEach(o => setDoc(doc(db, "observations", o.id), { lu: true }, { merge: true }).catch(() => {}));
 }
 $("obs").addEventListener("click", async e => {
-  const z = e.target.closest("[data-zoom]"), a = e.target.closest("[data-avis]"), d = e.target.closest("[data-del]");
+  const z = e.target.closest("[data-zoom]"), a = e.target.closest("[data-avis]"), d = e.target.closest("[data-del]"), g = e.target.closest("[data-addg]");
+  if (g && isAdmin) {
+    const o = obs.find(x => x.id === g.dataset.addg); if (!o || !okPhoto(o.photo)) return;
+    const k = $("gk-" + o.id).value, msg = $("gm-" + o.id); g.disabled = true; msg.textContent = "Ajout…";
+    try {
+      const data = { k, photo: o.photo, crop: o.crop || "", cropName: o.cropName || "", legende: $("gl-" + o.id).value.trim().slice(0, 200), at: Date.now(), obs: o.id };
+      const r = await addDoc(collection(db, "galerie"), data);
+      if (galCache[k]) galCache[k].push({ id: r.id, ...data });
+      msg.textContent = `Ajoutée à la fiche « ${D[k]?.n || k} ».`;
+    } catch (err) { msg.textContent = msgErr(err); }
+    g.disabled = false;
+  }
   if (z) { const o = obs.find(x => x.id === z.dataset.zoom); if (!o || !okPhoto(o.photo)) return; const m = $("zoom"); m.hidden = false; m.innerHTML = `<div class="zoomb"><img src="${o.photo}" alt="Photo agrandie"><p><button class="btn" type="button" id="zClose">Fermer</button></p></div>`; $("zClose").focus(); $("zClose").onclick = () => m.hidden = true; m.onclick = ev => { if (ev.target === m) m.hidden = true; }; return; }
   if (a) {
     const id = a.dataset.avis, t = $("av-" + id).value.trim(); if (!t) return $("av-" + id).focus();
@@ -567,7 +608,7 @@ if (!configured) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); auth.languageCode = "fr"; db = getFirestore(app);
   onAuthStateChanged(auth, async u => {
-    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {};
+    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {}; galCache = {};
     if (!u) { state.view = "crops"; return landing(); }
     gate("<p>Vérification de votre accès…</p>");
     const em = (u.email || "").toLowerCase();
