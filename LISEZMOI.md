@@ -78,6 +78,14 @@ Chaque photo envoyée peut aussi être copiée dans votre Google Drive, dans un 
 
 Le script n'accepte que les envois d'utilisateurs connectés au guide (jeton Firebase vérifié). Si Drive est indisponible, la photo est quand même enregistrée dans le site.
 
+## Ajouter d'autres administrateurs
+
+Dans le **Tableau de bord**, ouvrez **Administrateurs** › saisissez l'e-mail › **Ajouter**. Seul l'administrateur principal (celui de `config.js`) peut ajouter ou retirer des administrateurs.
+
+La personne crée ensuite son compte avec cette adresse via **Demander l'accès**, confirme son e-mail, et arrive directement sur le tableau de bord. **Retirer** lui enlève immédiatement ses droits.
+
+Après cette mise à jour, **recollez `firestore.rules` dans Firebase** (Firestore › Règles › Publier).
+
 ## Modifier le contenu plus tard
 
 Le contenu est stocké dans Firestore (collection `guide`, document `contenu`). Pour le changer : remettez un `seed.js` modifié sur le site, supprimez le document `guide/contenu` dans la console Firestore, cliquez à nouveau sur **Installer le contenu du guide**, puis supprimez `seed.js`.

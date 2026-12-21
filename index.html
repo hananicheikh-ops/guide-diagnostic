@@ -178,6 +178,11 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 .zoomb{max-width:min(96vw,1000px);text-align:center}
 .zoomb img{max-width:100%;max-height:80vh;border-radius:12px;display:block;margin:0 auto 12px}
 @media(max-width:700px){.phrow{grid-template-columns:1fr}}
+.adm{margin-bottom:20px;background:var(--card);border:0}
+.admlist{list-style:none;padding:0;margin:0 0 10px}
+.admlist li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.admlist .btn{min-height:36px;padding:4px 12px;font-size:14px}
+.admrow{display:flex;gap:8px;flex-wrap:wrap}.admrow input{flex:1;min-width:220px}
 </style>
 </head>
 <body>
@@ -281,6 +286,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
     <div class="top"><div><h2>Tableau de bord administrateur</h2><p class="small" style="margin:6px 0 0">Contrôlez qui peut utiliser le guide : acceptez, refusez ou révoquez les accès.</p></div>
       <button class="btn ghost" id="csv" type="button">Exporter la liste (CSV)</button></div>
     <div id="awarn"></div>
+    <div id="admins"></div>
     <div class="kpis" id="kpis"></div>
     <div class="tools">
       <div class="tabs" id="atabs"></div>
@@ -293,6 +299,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 </main>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

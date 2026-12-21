@@ -2,11 +2,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Remplacez l'adresse ci-dessous par votre e-mail d'administrateur (le même que dans config.js).
-    function isAdmin() {
+    // Administrateur principal (le même e-mail que dans config.js).
+    function isOwner() {
       return request.auth != null
         && request.auth.token.email == "hanani.cheikh@iav.ac.ma"
         && request.auth.token.email_verified == true;
+    }
+    // Administrateurs : le principal, plus les e-mails ajoutés depuis le tableau de bord (collection "admins").
+    function isAdmin() {
+      return isOwner()
+        || (request.auth != null && request.auth.token.email_verified == true
+            && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())));
     }
     function isSelf(uid) {
       return request.auth != null && request.auth.uid == uid;
@@ -15,6 +21,12 @@ service cloud.firestore {
       return request.auth != null
         && exists(/databases/$(database)/documents/acces/$(request.auth.uid))
         && get(/databases/$(database)/documents/acces/$(request.auth.uid)).data.statut == "accepte";
+    }
+
+    // Liste des administrateurs : gérée uniquement par l'administrateur principal.
+    match /admins/{email} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.token.email.lower() == email);
+      allow write: if isOwner();
     }
 
     // Demandes d'accès : chaque utilisateur crée la sienne, seul l'administrateur voit toutes les demandes.

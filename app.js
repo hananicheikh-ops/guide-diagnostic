@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=12";
-import { ICON, PESTS } from "./icons.js?v=12";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=13";
+import { ICON, PESTS } from "./icons.js?v=13";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble physiologique" };
 const ORG = { f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -17,7 +17,7 @@ $("hero").innerHTML = PESTS.map(([n, p]) => `<figure><svg viewBox="0 0 64 64">${
 /* ---------- État ---------- */
 let S = {}, D = {}, C = [];
 let state = { view: "crops", crop: null, sel: [], tab: "attente", authTab: "demande" };
-let auth, db, me = null, isAdmin = false, granted = false, unsubs = [];
+let auth, db, me = null, isAdmin = false, isOwner = false, admins = [], granted = false, unsubs = [];
 let reqs = [], acces = {}, obs = [];
 
 const configured = !Object.values(firebaseConfig).some(v => String(v).includes("A_REMPLIR")) && !ADMIN_EMAIL.includes("A_REMPLIR");
@@ -491,7 +491,36 @@ async function startAdmin() {
   openApp(); renderWarn();
   unsubs.push(onSnapshot(collection(db, "demandes"), s => { reqs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmin(); }));
   unsubs.push(onSnapshot(collection(db, "acces"), s => { acces = {}; s.docs.forEach(d => acces[d.id] = d.data()); renderAdmin(); }));
+  unsubs.push(onSnapshot(collection(db, "admins"), s => { admins = s.docs.map(d => ({ email: d.id, ...d.data() })).sort((a, b) => (a.at || 0) - (b.at || 0)); renderAdmins(); }, () => {}));
 }
+
+/* ---------- Administrateurs supplémentaires ---------- */
+function renderAdmins() {
+  const box = $("admins"); if (!box) return;
+  const list = [`<li><b>${esc(ADMIN_EMAIL)}</b> <span class="st ok">Administrateur principal</span></li>`]
+    .concat(admins.map(a => `<li><b>${esc(a.email)}</b>${a.at ? ` <span class="small">ajouté le ${fmt(a.at)}</span>` : ""}${isOwner ? ` <button class="btn ghost" type="button" data-rmadm="${esc(a.email)}">Retirer</button>` : ""}</li>`));
+  box.innerHTML = `<details class="dz adm"${renderAdmins.open ? " open" : ""}><summary><b>Administrateurs (${admins.length + 1})</b></summary><div class="body">
+    <ul class="admlist">${list.join("")}</ul>
+    ${isOwner ? `<form id="admf" class="admf"><label class="f" for="admMail">Ajouter un administrateur</label>
+      <div class="admrow"><input type="email" id="admMail" placeholder="adresse@exemple.com" required autocomplete="off"><button class="btn" id="admAdd">Ajouter</button></div>
+      <p class="small">Cette personne aura les mêmes droits que vous (accepter, refuser, observations), sauf la gestion des administrateurs. Elle crée son compte avec cette adresse via « Demander l'accès », confirme son e-mail, et arrive directement sur le tableau de bord.</p>
+      <p id="admErr" class="err" hidden></p></form>` : `<p class="small">Seul l'administrateur principal peut ajouter ou retirer des administrateurs.</p>`}
+  </div></details>`;
+  box.querySelector("details").addEventListener("toggle", e => renderAdmins.open = e.target.open);
+  if (!isOwner) return;
+  $("admf").addEventListener("submit", async e => {
+    e.preventDefault(); const v = $("admMail").value.trim().toLowerCase(), err = $("admErr"); err.hidden = true;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { err.textContent = "Adresse e-mail invalide."; err.hidden = false; return; }
+    if (v === ADMIN_EMAIL.toLowerCase() || admins.some(a => a.email === v)) { err.textContent = "Cette adresse est déjà administrateur."; err.hidden = false; return; }
+    $("admAdd").disabled = true;
+    try { await setDoc(doc(db, "admins", v), { at: Date.now() }); } catch (e2) { err.textContent = msgErr(e2); err.hidden = false; $("admAdd").disabled = false; }
+  });
+}
+$("admins")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-rmadm]"); if (!b) return;
+  const m = b.dataset.rmadm;
+  ask("Retirer cet administrateur ?", `${esc(m)} n'aura plus accès au tableau de bord.`, "Retirer", () => deleteDoc(doc(db, "admins", m)));
+});
 
 /* ---------- Démarrage ---------- */
 if (!configured) {
@@ -500,10 +529,14 @@ if (!configured) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); auth.languageCode = "fr"; db = getFirestore(app);
   onAuthStateChanged(auth, async u => {
-    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {};
+    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {};
     if (!u) { state.view = "crops"; return landing(); }
     gate("<p>Vérification de votre accès…</p>");
-    if ((u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    const em = (u.email || "").toLowerCase();
+    isOwner = em === ADMIN_EMAIL.toLowerCase();
+    let extra = false;
+    if (!isOwner) { try { extra = (await getDoc(doc(db, "admins", em))).exists(); } catch (e) {} }
+    if (isOwner || extra) {
       isAdmin = true;
       if (!u.emailVerified) { sendEmailVerification(u).catch(() => {}); return showVerify(); }
       return startAdmin();
