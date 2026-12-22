@@ -72,6 +72,7 @@ textarea{min-height:90px;resize:vertical}
 .chip span{display:block;padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;line-height:1.35;min-height:44px;display:flex;align-items:center}
 .chip input:checked+span{background:var(--g2);border-color:var(--g2);color:light-dark(#fff,#0e1812);font-weight:600}
 .chip input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.sph{position:relative;z-index:1;flex:none;width:38px;height:38px;margin:-4px 10px -4px -6px;padding:0;border:0;border-radius:8px;overflow:hidden;cursor:zoom-in;background:var(--card)}.sph img{width:100%;height:100%;object-fit:cover;display:block}.sph:focus-visible{outline:3px solid var(--acc)}
 .res h3{font-size:22px;margin-bottom:12px}
 .dz{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
 .dz summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
@@ -307,6 +308,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>
