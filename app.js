@@ -1,9 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=22";
-import { ICON } from "./icons.js?v=22";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=22";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=23";
+import { ICON } from "./icons.js?v=23";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=23";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble abiotique" };
 const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -257,13 +257,13 @@ document.addEventListener("click", e => {
   if (t === "s") {
     e.preventDefault(); e.stopPropagation();
     const p = S[k]?.[2]; if (!p?.f) return; const m = $("lb"); m.hidden = false;
-    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
+    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
     $("lbX").onclick = () => { m.hidden = true; m.innerHTML = ""; }; $("lbX").focus();
     return;
   }
   const d = D[k]; if (!d) return;
   let img, cap;
-  if (t === "r") { const p = d.ph[+i]; if (!p) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
+  if (t === "r") { const p = d.ph[+i]; if (!p) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
   else { const g = (galCache[k] || []).find(x => x.id === i); if (!g || !okPhoto(g.photo)) return; img = g.photo; cap = `${g.legende ? esc(g.legende) + "<br>" : ""}<span class="small">Photo de terrain validée${g.cropName ? " · " + esc(g.cropName) : ""} · ${fmt(g.at)}</span>`; }
   const m = $("lb"); m.hidden = false;
   m.innerHTML = `<div class="zoomb"><img src="${img}" alt="${esc(d.n)}"><p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i><br>${cap}</p><p class="acts" style="justify-content:center">${t === "g" && isAdmin ? `<button class="btn ghost" type="button" id="lbDel">Retirer de la galerie</button>` : ""}<button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
