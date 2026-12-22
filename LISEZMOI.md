@@ -100,4 +100,4 @@ Ne mettez jamais ce fichier sur GitHub : il est lisible par tous.
 
 Chaque fiche affiche des photos de référence (Wikimedia Commons, auteur et licence visibles en agrandissant la photo) et les photos de terrain que vous avez validées.
 Pour valider une photo : **Observations reçues** → **Ajouter cette photo à la galerie** → choisissez la fiche → **Ajouter à la galerie**. Pour la retirer, ouvrez-la dans la fiche → **Retirer de la galerie**.
-Les règles Firestore doivent contenir le bloc `match /galerie/{id}` (voir `firestore.rules`).
+Les photos validées sont rangées dans la collection `guide` : aucune règle Firestore supplémentaire n'est nécessaire.

@@ -1,9 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=19";
-import { ICON } from "./icons.js?v=19";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=19";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=20";
+import { ICON } from "./icons.js?v=20";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=20";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble abiotique" };
 const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -247,7 +247,7 @@ function galHtml(k) {
 async function loadGal(k) {
   if (galCache[k]) return;
   galCache[k] = [];
-  try { const r = await getDocs(query(collection(db, "galerie"), where("k", "==", k))); galCache[k] = r.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.at || 0) - (b.at || 0)); } catch (e) { delete galCache[k]; return; }
+  try { const r = await getDocs(query(collection(db, "guide"), where("k", "==", k))); galCache[k] = r.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.at || 0) - (b.at || 0)); } catch (e) { delete galCache[k]; return; }
   document.querySelectorAll(`[data-gal="${CSS.escape(k)}"]`).forEach(el => el.innerHTML = galHtml(k));
 }
 document.addEventListener("toggle", e => { const g = e.target.querySelector?.(":scope > .body > .gal"); if (e.target.open && g) loadGal(g.dataset.gal); }, true);
@@ -260,7 +260,7 @@ document.addEventListener("click", e => {
   const m = $("lb"); m.hidden = false;
   m.innerHTML = `<div class="zoomb"><img src="${img}" alt="${esc(d.n)}"><p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i><br>${cap}</p><p class="acts" style="justify-content:center">${t === "g" && isAdmin ? `<button class="btn ghost" type="button" id="lbDel">Retirer de la galerie</button>` : ""}<button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
   $("lbX").onclick = () => { m.hidden = true; m.innerHTML = ""; };
-  $("lbDel") && ($("lbDel").onclick = () => { m.hidden = true; ask("Retirer cette photo de la galerie ?", "Elle ne sera plus visible dans la fiche. L'observation d'origine n'est pas modifiée.", "Retirer", async () => { await deleteDoc(doc(db, "galerie", i)); galCache[k] = (galCache[k] || []).filter(x => x.id !== i); document.querySelectorAll(`[data-gal="${CSS.escape(k)}"]`).forEach(el => el.innerHTML = galHtml(k)); }); });
+  $("lbDel") && ($("lbDel").onclick = () => { m.hidden = true; ask("Retirer cette photo de la galerie ?", "Elle ne sera plus visible dans la fiche. L'observation d'origine n'est pas modifiée.", "Retirer", async () => { await deleteDoc(doc(db, "guide", i)); galCache[k] = (galCache[k] || []).filter(x => x.id !== i); document.querySelectorAll(`[data-gal="${CSS.escape(k)}"]`).forEach(el => el.innerHTML = galHtml(k)); }); });
 });
 $("lb").addEventListener("click", e => { if (e.target.id === "lb") { e.target.hidden = true; e.target.innerHTML = ""; } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lb").hidden) { $("lb").hidden = true; $("lb").innerHTML = ""; } });
@@ -411,7 +411,7 @@ $("obs").addEventListener("click", async e => {
     const k = $("gk-" + o.id).value, msg = $("gm-" + o.id); g.disabled = true; msg.textContent = "Ajout…";
     try {
       const data = { k, photo: o.photo, crop: o.crop || "", cropName: o.cropName || "", legende: $("gl-" + o.id).value.trim().slice(0, 200), at: Date.now(), obs: o.id };
-      const r = await addDoc(collection(db, "galerie"), data);
+      const r = await addDoc(collection(db, "guide"), data);
       if (galCache[k]) galCache[k].push({ id: r.id, ...data });
       msg.textContent = `Ajoutée à la fiche « ${D[k]?.n || k} ».`;
     } catch (err) { msg.textContent = msgErr(err); }
