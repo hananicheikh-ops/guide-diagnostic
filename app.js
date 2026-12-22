@@ -1,9 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=18";
-import { ICON } from "./icons.js?v=18";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=18";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=19";
+import { ICON } from "./icons.js?v=19";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=19";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble abiotique" };
 const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -239,7 +239,7 @@ function card(k, m, pct, first) {
 /* ---------- Galerie de photos de symptômes ---------- */
 let galCache = {};
 function galHtml(k) {
-  const ref = (D[k].ph || []).map((p, i) => `<button type="button" class="gph" data-lb="r:${esc(k)}:${i}"><img src="img/sym/${esc(p[0])}.jpg" alt="${esc(D[k].n)} : photo de référence" loading="lazy"></button>`);
+  const ref = (D[k].ph || []).map((p, i) => `<button type="button" class="gph" data-lb="r:${esc(k)}:${i}"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(D[k].n)} : photo de référence" loading="lazy"></button>`);
   const val = (galCache[k] || []).filter(g => okPhoto(g.photo)).map(g => `<button type="button" class="gph val" data-lb="g:${esc(k)}:${esc(g.id)}"><img src="${g.photo}" alt="${esc(D[k].n)} : photo validée" loading="lazy"><span>Terrain</span></button>`);
   const all = [...ref, ...val];
   return all.length ? `<h5>Photos de symptômes</h5><div class="gphs">${all.join("")}</div>` : "";
@@ -255,7 +255,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-lb]"); if (!b) return;
   const [t, k, i] = b.dataset.lb.split(":"); const d = D[k]; if (!d) return;
   let img, cap;
-  if (t === "r") { const p = d.ph[+i]; img = `img/sym/${esc(p[0])}.jpg`; cap = `${p[1] ? esc(p[1]) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p[4])}" target="_blank" rel="noopener">${esc(p[2])}</a>, ${esc(p[3])} (Wikimedia Commons)</span>`; }
+  if (t === "r") { const p = d.ph[+i]; if (!p) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)} (Wikimedia Commons)</span>`; }
   else { const g = (galCache[k] || []).find(x => x.id === i); if (!g || !okPhoto(g.photo)) return; img = g.photo; cap = `${g.legende ? esc(g.legende) + "<br>" : ""}<span class="small">Photo de terrain validée${g.cropName ? " · " + esc(g.cropName) : ""} · ${fmt(g.at)}</span>`; }
   const m = $("lb"); m.hidden = false;
   m.innerHTML = `<div class="zoomb"><img src="${img}" alt="${esc(d.n)}"><p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i><br>${cap}</p><p class="acts" style="justify-content:center">${t === "g" && isAdmin ? `<button class="btn ghost" type="button" id="lbDel">Retirer de la galerie</button>` : ""}<button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
@@ -444,6 +444,8 @@ async function renderWarn() {
       const n = JSON.parse(await f.text());
       const ok = n && n.S && n.D && Array.isArray(n.C) && n.C.every(c => c.id && c.n && Array.isArray(c.d) && c.d.every(k => n.D[k])) && Object.values(n.D).every(d => d.n && Array.isArray(d.s) && d.s.every(x => n.S[x]));
       if (!ok) throw new Error("format");
+      const nested = v => Array.isArray(v) ? v.some(x => Array.isArray(x) || nested(x)) : v && typeof v === "object" ? Object.values(v).some(nested) : false;
+      if (Array.isArray(n.C) && [n.S, n.D].some(o => Object.values(o).some(x => Array.isArray(x) ? x.some(Array.isArray) : nested(x)))) throw new Error("format");
       await setDoc(doc(db, "guide", "contenu"), { S: n.S, D: n.D, C: n.C });
       await loadContent(); renderCrops(); await renderWarn(); $("imsg").textContent = `Contenu mis à jour : ${Object.keys(D).length} fiches, ${Object.keys(S).length} symptômes.`;
     } catch (err) { $("imsg").textContent = err?.code ? msgErr(err) : "Fichier invalide : ce n'est pas un fichier de contenu du guide."; }
