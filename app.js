@@ -1,9 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=23";
-import { ICON } from "./icons.js?v=23";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=23";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=24";
+import { ICON } from "./icons.js?v=24";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=24";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", P: "Trouble abiotique" };
 const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -193,7 +193,7 @@ function renderDiag() {
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
   <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
   <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
-  ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${S[s][2]?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(S[s][1])}"><img src="img/sym/${esc(S[s][2].f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
+  ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${symPh(s)?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(S[s][1])}"><img src="img/sym/${esc(symPh(s).f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
   <div class="res" id="res"></div></div>
   <div class="panel photo">
@@ -238,9 +238,13 @@ function card(k, m, pct, first) {
 }
 /* ---------- Galerie de photos de symptômes ---------- */
 let galCache = {};
+// Photo d'un symptôme pour la culture affichée : jamais celle d'une autre culture.
+function symPh(s) { const m = S[s]?.[2]; return m && !m.f ? m[state.crop] || null : null; }
+// Photos de référence d'une fiche : seulement celles de la culture affichée (c = "*" : photo de sol, sans plante).
+const phOk = p => p && (p.c === state.crop || p.c === "*");
 function galHtml(k) {
-  const ref = (D[k].ph || []).map((p, i) => `<button type="button" class="gph" data-lb="r:${esc(k)}:${i}"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(D[k].n)} : photo de référence" loading="lazy"></button>`);
-  const val = (galCache[k] || []).filter(g => okPhoto(g.photo)).map(g => `<button type="button" class="gph val" data-lb="g:${esc(k)}:${esc(g.id)}"><img src="${g.photo}" alt="${esc(D[k].n)} : photo validée" loading="lazy"><span>Terrain</span></button>`);
+  const ref = (D[k].ph || []).map((p, i) => phOk(p) ? `<button type="button" class="gph" data-lb="r:${esc(k)}:${i}"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(D[k].n)} : photo de référence" loading="lazy"></button>` : "").filter(Boolean);
+  const val = (galCache[k] || []).filter(g => okPhoto(g.photo) && (!g.crop || g.crop === state.crop)).map(g => `<button type="button" class="gph val" data-lb="g:${esc(k)}:${esc(g.id)}"><img src="${g.photo}" alt="${esc(D[k].n)} : photo validée" loading="lazy"><span>Terrain</span></button>`);
   const all = [...ref, ...val];
   return all.length ? `<h5>Photos de symptômes</h5><div class="gphs">${all.join("")}</div>` : "";
 }
@@ -256,14 +260,14 @@ document.addEventListener("click", e => {
   const [t, k, i] = b.dataset.lb.split(":");
   if (t === "s") {
     e.preventDefault(); e.stopPropagation();
-    const p = S[k]?.[2]; if (!p?.f) return; const m = $("lb"); m.hidden = false;
+    const p = symPh(k); if (!p?.f) return; const m = $("lb"); m.hidden = false;
     m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
     $("lbX").onclick = () => { m.hidden = true; m.innerHTML = ""; }; $("lbX").focus();
     return;
   }
   const d = D[k]; if (!d) return;
   let img, cap;
-  if (t === "r") { const p = d.ph[+i]; if (!p) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
+  if (t === "r") { const p = d.ph[+i]; if (!phOk(p)) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
   else { const g = (galCache[k] || []).find(x => x.id === i); if (!g || !okPhoto(g.photo)) return; img = g.photo; cap = `${g.legende ? esc(g.legende) + "<br>" : ""}<span class="small">Photo de terrain validée${g.cropName ? " · " + esc(g.cropName) : ""} · ${fmt(g.at)}</span>`; }
   const m = $("lb"); m.hidden = false;
   m.innerHTML = `<div class="zoomb"><img src="${img}" alt="${esc(d.n)}"><p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i><br>${cap}</p><p class="acts" style="justify-content:center">${t === "g" && isAdmin ? `<button class="btn ghost" type="button" id="lbDel">Retirer de la galerie</button>` : ""}<button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
