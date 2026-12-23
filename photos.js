@@ -45,12 +45,6 @@ export const CREDITS = [
 "https://commons.wikimedia.org/wiki/File:Liriomyza_trifolii_male.jpg"
 ],
 [
-"Photo de fond de l'en-tête (aleurodes, Bemisia tabaci, sur courgette)",
-"David Riley, University of Georgia, Bugwood.org",
-"CC BY-NC 3.0 us, usage pédagogique",
-"https://www.ipmimages.org/browse/image/5538921"
-],
-[
 "Nématode à galles",
 "David B. Langston, University of Georgia, Bugwood.org",
 "CC BY 3.0 us",
