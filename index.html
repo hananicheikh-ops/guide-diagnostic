@@ -85,7 +85,7 @@ textarea{min-height:90px;resize:vertical}
 .dz summary i{grid-column:1/-1;color:var(--mut);font-size:14px}
 .dz.top1{border:2px solid var(--acc)}
 .pill{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--card);white-space:nowrap}
-.pill.F{background:light-dark(#e3efe6,#1d3326)}.pill.B{background:light-dark(#fdeccc,#3b2e12)}.pill.V{background:light-dark(#ecdff7,#2d2140)}.pill.N{background:light-dark(#dde9f6,#1a2a3c)}.pill.P{background:light-dark(#eee,#2a2a2a)}.pill.R{background:light-dark(#fbe1d6,#3d2219)}
+.pill.F{background:light-dark(#e3efe6,#1d3326)}.pill.B{background:light-dark(#fdeccc,#3b2e12)}.pill.V{background:light-dark(#ecdff7,#2d2140)}.pill.N{background:light-dark(#dde9f6,#1a2a3c)}.pill.P{background:light-dark(#eee,#2a2a2a)}.pill.R{background:light-dark(#fbe1d6,#3d2219)}.pill.A{background:light-dark(#f6e7f0,#3a2131)}
 .bar{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
 .bar div{flex:1;height:8px;border-radius:4px;background:var(--card);overflow:hidden}
 .bar div span{display:block;height:100%;background:var(--acc)}
@@ -251,10 +251,10 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
         <p>Il s'adresse aux étudiants en agronomie et en protection des plantes, aux techniciens de serre, aux conseillers agricoles et aux producteurs.</p>
       </div>
       <div class="figs">
-        <div><b>15</b><span>cultures maraîchères</span></div>
-        <div><b>102</b><span>maladies, ravageurs et troubles décrits</span></div>
-        <div><b>104</b><span>symptômes et critères à observer</span></div>
-        <div><b>6</b><span>types d'agents causals</span></div>
+        <div><b>18</b><span>cultures maraîchères</span></div>
+        <div><b>117</b><span>maladies, ravageurs et troubles décrits</span></div>
+        <div><b>116</b><span>symptômes et critères à observer</span></div>
+        <div><b>7</b><span>types d'agents causals</span></div>
       </div>
     </div>
 
@@ -284,6 +284,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
           <li><span class="pill N">Nématode</span> nématodes à galles, nématode des tiges…</li>
           <li><span class="pill R">Ravageur</span> Tuta absoluta, aleurodes, thrips, pucerons, acariens, noctuelles…</li>
           <li><span class="pill P">Trouble abiotique</span> carences, salinité, chaleur, vent chaud, herbicides, coup de soleil…</li>
+          <li><span class="pill A">Plante parasite</span> striga du niébé, plantes qui vivent sur les racines</li>
         </ul>
       </div>
     </div>
@@ -297,7 +298,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
     </div>
 
     <h3 class="ab-h">Les cultures couvertes</h3>
-    <p class="crops-list">Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou</p>
+    <p class="crops-list">Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou · Gombo · Niébé · Patate douce</p>
 
     <div class="ab-two">
       <div class="ab-box">
@@ -311,7 +312,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
       </div>
     </div>
     <p class="small" style="margin-top:24px">Guide réalisé par Hannani Cheikh et Abderrakib Zahid.</p>
-    <details class="credits"><summary>Crédits photos (Wikimedia Commons)</summary><ul id="credits"></ul></details>
+    <details class="credits"><summary>Crédits photos (Wikimedia Commons, Bugwood)</summary><ul id="credits"></ul></details>
   </section>
 
   <section id="admin" hidden>
@@ -332,6 +333,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=31"></script>
+<script type="module" src="app.js?v=32"></script>
 </body>
 </html>

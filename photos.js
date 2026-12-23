@@ -1,6 +1,6 @@
 // Photos réelles (Wikimedia Commons) – voir CREDITS pour auteurs et licences.
 export const PEST_PHOTOS = [["puceron", "Puceron"], ["aleurode", "Aleurode"], ["thrips", "Thrips"], ["acarien", "Acarien tétranyque"], ["tuta", "Mineuse de la tomate (Tuta)"], ["noctuelle", "Chenille de noctuelle"], ["mouche", "Mouche mineuse"], ["nematode", "Nématode à galles"]];
-export const CROP_PHOTOS = ["tomate", "pdt", "poivron", "aubergine", "concombre", "courgette", "melon", "pasteque", "laitue", "oignon", "ail", "carotte", "haricot", "fraise", "chou"];
+export const CROP_PHOTOS = ["tomate", "pdt", "poivron", "aubergine", "concombre", "courgette", "melon", "pasteque", "laitue", "oignon", "ail", "carotte", "haricot", "fraise", "chou", "gombo", "niebe", "patate"];
 export const CREDITS = [
 [
 "Puceron",
@@ -139,5 +139,23 @@ export const CREDITS = [
 "Bill Tarpenning",
 "Public domain",
 "https://commons.wikimedia.org/wiki/File:Cabbage.jpg"
+],
+[
+"Gombo",
+"Gerald Holmes, Strawberry Center, Cal Poly San Luis Obispo",
+"Bugwood.org, usage pédagogique",
+"https://www.ipmimages.org/browse/image/5604406"
+],
+[
+"Niébé",
+"Michasia Dowdy, University of Georgia",
+"Bugwood.org, usage pédagogique",
+"https://www.ipmimages.org/browse/image/5536686"
+],
+[
+"Patate douce",
+"Gerald Holmes, Strawberry Center, Cal Poly San Luis Obispo",
+"Bugwood.org, usage pédagogique",
+"https://www.ipmimages.org/browse/image/5605667"
 ]
 ];

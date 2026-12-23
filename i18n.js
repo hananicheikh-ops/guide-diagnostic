@@ -6,9 +6,9 @@ try { lang = localStorage.getItem("lang") === "ar" ? "ar" : "fr"; } catch (e) {}
 export const AR = lang === "ar";
 export function setLang(l) { try { localStorage.setItem("lang", l); } catch (e) {} location.reload(); }
 
-export const TYPES_AR = { F: "فطر / أوميسيت", B: "بكتيريا", V: "فيروس", N: "نيماتودا", R: "آفة حشرية أو أكاروسية", P: "اضطراب غير حيوي" };
+export const TYPES_AR = { F: "فطر / أوميسيت", B: "بكتيريا", V: "فيروس", N: "نيماتودا", R: "آفة حشرية أو أكاروسية", P: "اضطراب غير حيوي", A: "نبات طفيلي" };
 // Autres noms courants des cultures, pour la recherche en arabe.
-export const SYN_AR = { tomate: "بندورة", pdt: "بطاطا", poivron: "فليفلة", aubergine: "بدنجان", courgette: "كوسا قرع", melon: "شمام", pasteque: "دلاح جح", haricot: "لوبيا", fraise: "فريز", chou: "ملفوف", carotte: "خيزو", laitue: "خص" };
+export const SYN_AR = { tomate: "بندورة", pdt: "بطاطا", poivron: "فليفلة", aubergine: "بدنجان", courgette: "كوسا قرع", melon: "شمام", pasteque: "دلاح جح", haricot: "لوبيا", fraise: "فريز", chou: "ملفوف", carotte: "خيزو", laitue: "خص", gombo: "بامية باميا", niebe: "لوبيا نيبي", patate: "بطاطا حلوة بطاطة" };
 export const ORG_AR = { d: "التوزيع والظروف", i: "الآفات المشاهدة", f: "الأوراق", p: "النبات كاملا", t: "الساق والعنق", fr: "الثمار والقرون", r: "الجذور والدرنات والأبصال" };
 
 const T = {
@@ -35,7 +35,7 @@ const T = {
   "Mouche mineuse": "الذبابة صانعة الأنفاق", "Nématode à galles": "نيماتودا تعقد الجذور",
   "Tomate": "الطماطم", "Pomme de terre": "البطاطس", "Poivron": "الفلفل", "Aubergine": "الباذنجان", "Concombre": "الخيار",
   "Courgette": "الكوسة", "Melon": "البطيخ الأصفر", "Pastèque": "البطيخ الأحمر", "Laitue": "الخس", "Oignon": "البصل",
-  "Ail": "الثوم", "Carotte": "الجزر", "Haricot": "الفاصوليا", "Fraise": "الفراولة", "Chou": "الكرنب",
+  "Ail": "الثوم", "Carotte": "الجزر", "Haricot": "الفاصوليا", "Fraise": "الفراولة", "Chou": "الكرنب", "Gombo": "البامية", "Niébé": "اللوبيا (النيبي)", "Patate douce": "البطاطا الحلوة",
   "Public domain": "ملك عام",
   // Accès
   "Accès réservé": "ولوج محصور",
@@ -173,7 +173,9 @@ const T = {
   "Juillet à octobre": "من يوليو إلى أكتوبر",
   "Pluies, chaleur humide : Sclerotium rolfsii, flétrissement bactérien, mouches des fruits, maladies des pépinières, criquets.": "أمطار وحرارة رطبة: Sclerotium rolfsii، الذبول البكتيري، ذباب الثمار، أمراض المشاتل، الجراد.",
   "Les cultures couvertes": "الزراعات المشمولة",
-  "Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou": "الطماطم · البطاطس · الفلفل · الباذنجان · الخيار · الكوسة · البطيخ الأصفر · البطيخ الأحمر · الخس · البصل · الثوم · الجزر · الفاصوليا الخضراء · الفراولة · الكرنب",
+  "Plante parasite": "نبات طفيلي",
+  "striga du niébé, plantes qui vivent sur les racines": "ستريغا اللوبيا، نباتات تعيش على الجذور",
+  "Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou · Gombo · Niébé · Patate douce": "الطماطم · البطاطس · الفلفل · الباذنجان · الخيار · الكوسة · البطيخ الأصفر · البطيخ الأحمر · الخس · البصل · الثوم · الجزر · الفاصوليا الخضراء · الفراولة · الكرنب · البامية · اللوبيا (النيبي) · البطاطا الحلوة",
   "Bon à savoir": "معلومة مفيدة",
   "Le guide oriente le diagnostic mais ne remplace pas une analyse de laboratoire. Plusieurs maladies peuvent coexister, et des carences, des ravageurs ou un stress peuvent donner des symptômes proches. Utilisez uniquement des produits homologués pour la culture.": "يوجه الدليل التشخيص لكنه لا يعوض التحليل المخبري. قد تجتمع عدة أمراض، وقد يعطي النقص العنصري أو الآفات أو الإجهاد أعراضا متشابهة. لا تستعمل إلا المبيدات المرخصة للزراعة المعنية.",
   "Accès au guide": "الولوج إلى الدليل",
@@ -181,7 +183,7 @@ const T = {
   "J'ai déjà un accès : se connecter": "لدي ولوج: تسجيل الدخول",
   "Commencer le diagnostic": "بدء التشخيص",
   "Guide réalisé par Hannani Cheikh et Abderrakib Zahid.": "دليل من إنجاز حناني الشيخ وعبد الرقيب زاهد.",
-  "Crédits photos (Wikimedia Commons)": "مصادر الصور (Wikimedia Commons)",
+  "Crédits photos (Wikimedia Commons, Bugwood)": "مصادر الصور (Wikimedia Commons، Bugwood)",
   "Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.": "دليل للمساعدة على التشخيص: يوجه الملاحظة لكنه لا يعوض التحليل المخبري. لا تستعمل إلا المبيدات المرخصة للزراعة المعنية واحترم الجرعات والآجال قبل الجني.",
 };
 // Textes qui contiennent une valeur variable (nombre, nom, adresse…).
