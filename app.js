@@ -4,7 +4,7 @@ import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, colle
 import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=24";
 import { ICON } from "./icons.js?v=24";
 import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=24";
-import { AR, setLang, TYPES_AR, ORG_AR, startI18n } from "./i18n.js?v=27";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=28";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -172,6 +172,10 @@ async function loadContent() {
     for (const k in S) if (A.S?.[k]) S[k] = [S[k][0], A.S[k], ...S[k].slice(2)];
     for (const k in D) if (A.D?.[k]) D[k] = { ...D[k], ...A.D[k] };
     C = C.map(c => A.C?.[c.id] ? { ...c, n: A.C[c.id] } : c);
+    // Légendes des photos : traduites, ou masquées si la traduction manque.
+    const leg = p => p && typeof p === "object" && p.l ? { ...p, l: A.L?.[p.l] || "" } : p;
+    for (const k in S) { const m = S[k][2]; if (m && typeof m === "object") S[k][2] = m.f ? leg(m) : Object.fromEntries(Object.entries(m).map(([c, p]) => [c, leg(p)])); }
+    for (const k in D) if (Array.isArray(D[k].ph)) D[k].ph = D[k].ph.map(leg);
   }
   return true;
 }
@@ -194,12 +198,13 @@ function show(v) {
 }
 
 /* ---------- Cultures ---------- */
-const norm = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// Recherche sans tenir compte des accents ; en arabe, sans les voyelles ni les formes de alif, ta marbuta et alif maqsura.
+const norm = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "").replace(/ة/g, "ه").replace(/ى/g, "ي");
 function renderCrops() {
   const q = norm($("q").value.trim());
-  const crops = C.filter(c => !q || norm(c.n).includes(q));
+  const crops = C.filter(c => !q || norm(c.n + " " + (FRN.C[c.id] || "") + " " + (AR ? SYN_AR[c.id] || "" : "")).includes(q));
   // Recherche d'une maladie ou d'un ravageur par son nom ou son agent (ex. « Tuta », « mildiou », « Fusarium »).
-  const fiches = q.length >= 3 ? Object.keys(D).filter(k => norm(D[k].n + " " + D[k].a).includes(q)).map(k => [k, C.filter(c => c.d.includes(k))]).filter(x => x[1].length) : [];
+  const fiches = q.length >= 3 ? Object.keys(D).filter(k => norm(D[k].n + " " + D[k].a + " " + (FRN.D[k] || "")).includes(q)).map(k => [k, C.filter(c => c.d.includes(k))]).filter(x => x[1].length) : [];
   $("grid").innerHTML = crops.map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id, c.n)}<b>${esc(c.n)}</b><small>${c.d.length} fiches (maladies, ravageurs, troubles)</small></button>`).join("")
     + (fiches.length ? `<div class="hits"><h3>Fiches correspondantes (${fiches.length})</h3>${fiches.slice(0, 30).map(([k, cs]) => `<div class="hit"><div><b>${esc(D[k].n)}</b> <span class="pill ${D[k].t}">${TYPES[D[k].t]}</span><br><i class="small">${esc(D[k].a)}</i></div><div class="hitc">${cs.map(c => `<button type="button" class="btn ghost sm" data-c="${esc(c.id)}" data-k="${esc(k)}">${esc(c.n)}</button>`).join("")}</div></div>`).join("")}</div>` : "")
     || '<p class="empty">Aucune culture ni aucune fiche ne correspond.</p>';
@@ -301,13 +306,13 @@ document.addEventListener("click", e => {
   if (t === "s") {
     e.preventDefault(); e.stopPropagation();
     const p = symPh(k); if (!p?.f) return; const m = $("lb"); m.hidden = false;
-    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l && !AR ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
+    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
     $("lbX").onclick = () => { m.hidden = true; m.innerHTML = ""; }; $("lbX").focus();
     return;
   }
   const d = D[k]; if (!d) return;
   let img, cap;
-  if (t === "r") { const p = d.ph[+i]; if (!phOk(p)) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l && !AR ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
+  if (t === "r") { const p = d.ph[+i]; if (!phOk(p)) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
   else { const g = (galCache[k] || []).find(x => x.id === i); if (!g || !okPhoto(g.photo)) return; img = g.photo; cap = `${g.legende ? esc(g.legende) + "<br>" : ""}<span class="small">Photo de terrain validée${g.cropName ? " · " + esc(g.cropName) : ""} · ${fmt(g.at)}</span>`; }
   const m = $("lb"); m.hidden = false;
   m.innerHTML = `<div class="zoomb"><img src="${img}" alt="${esc(d.n)}"><p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i><br>${cap}</p><p class="acts" style="justify-content:center">${t === "g" && isAdmin ? `<button class="btn ghost" type="button" id="lbDel">Retirer de la galerie</button>` : ""}<button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
@@ -459,7 +464,7 @@ function renderObs() {
         ${o.comment ? `<p><span class="lbl">Commentaire</span>${esc(o.comment)}</p>` : ""}
         ${o.avis ? `<div class="avis"><span class="lbl">Avis de l'expert · ${fmt(o.avisAt)}</span>${esc(o.avis)}</div>` : `<p><span class="st wait">En attente de l'avis de l'expert</span></p>`}
         ${isAdmin ? `<label class="f" for="av-${esc(o.id)}">${o.avis ? "Modifier l'avis" : "Votre avis"}</label><textarea id="av-${esc(o.id)}" maxlength="1500" placeholder="Ex. : symptômes typiques de mildiou. Traitez rapidement et aérez la serre.">${esc(o.avis || "")}</textarea>` : ""}
-        ${isAdmin && okPhoto(o.photo) && c ? `<details class="addg"><summary>Ajouter cette photo à la galerie</summary><label class="f" for="gk-${esc(o.id)}">Fiche concernée</label><select id="gk-${esc(o.id)}">${c.d.filter(k => D[k]).map(k => `<option value="${esc(k)}"${(o.top || [])[0] === k ? " selected" : ""}>${esc(D[k].n)}</option>`).join("")}</select><label class="f" for="gl-${esc(o.id)}">Légende (facultatif)</label><input id="gl-${esc(o.id)}" maxlength="200" placeholder="Ex. : taches typiques sur feuille, serre, Souss, mars"><p style="margin-top:8px"><button class="btn ghost" type="button" data-addg="${esc(o.id)}">Ajouter à la galerie</button> <span class="small" id="gm-${esc(o.id)}" role="status"></span></p></details>` : ""}
+        ${isAdmin && okPhoto(o.photo) && c ? `<details class="addg"><summary>Ajouter cette photo à la galerie</summary><label class="f" for="gk-${esc(o.id)}">Fiche concernée</label><select id="gk-${esc(o.id)}">${c.d.filter(k => D[k]).map(k => `<option value="${esc(k)}"${(o.top || [])[0] === k ? " selected" : ""}>${esc(D[k].n)}</option>`).join("")}</select><label class="f" for="gl-${esc(o.id)}">Légende (facultatif)</label><input id="gl-${esc(o.id)}" maxlength="200" placeholder="Ex. : taches typiques sur feuille, serre, mars"><p style="margin-top:8px"><button class="btn ghost" type="button" data-addg="${esc(o.id)}">Ajouter à la galerie</button> <span class="small" id="gm-${esc(o.id)}" role="status"></span></p></details>` : ""}
         <p class="acts" style="margin-top:10px">${isAdmin ? `<button class="btn" type="button" data-avis="${esc(o.id)}">${o.avis ? "Mettre à jour l'avis" : "Envoyer l'avis"}</button>` : ""}<button class="btn ghost" type="button" data-del="${esc(o.id)}">Supprimer</button></p>
       </div></article>`;
   }).join("");

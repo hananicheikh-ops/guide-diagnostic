@@ -7,6 +7,8 @@ export const AR = lang === "ar";
 export function setLang(l) { try { localStorage.setItem("lang", l); } catch (e) {} location.reload(); }
 
 export const TYPES_AR = { F: "فطر / أوميسيت", B: "بكتيريا", V: "فيروس", N: "نيماتودا", R: "آفة حشرية أو أكاروسية", P: "اضطراب غير حيوي" };
+// Autres noms courants des cultures, pour la recherche en arabe.
+export const SYN_AR = { tomate: "بندورة", pdt: "بطاطا", poivron: "فليفلة", aubergine: "بدنجان", courgette: "كوسا قرع", melon: "شمام", pasteque: "دلاح جح", haricot: "لوبيا", fraise: "فريز", chou: "ملفوف", carotte: "خيزو", laitue: "خص" };
 export const ORG_AR = { d: "التوزيع والظروف", i: "الآفات المشاهدة", f: "الأوراق", p: "النبات كاملا", t: "الساق والعنق", fr: "الثمار والقرون", r: "الجذور والدرنات والأبصال" };
 
 const T = {
@@ -162,14 +164,14 @@ const T = {
   "Les cultures couvertes": "الزراعات المشمولة",
   "Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou": "الطماطم · البطاطس · الفلفل · الباذنجان · الخيار · الكوسة · البطيخ الأصفر · البطيخ الأحمر · الخس · البصل · الثوم · الجزر · الفاصوليا الخضراء · الفراولة · الكرنب",
   "Bon à savoir": "معلومة مفيدة",
-  "Le guide oriente le diagnostic mais ne remplace pas une analyse de laboratoire. Plusieurs maladies peuvent coexister, et des carences, des ravageurs ou un stress peuvent donner des symptômes proches. Utilisez uniquement des produits homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA).": "يوجه الدليل التشخيص لكنه لا يعوض التحليل المخبري. قد تجتمع عدة أمراض، وقد يعطي النقص العنصري أو الآفات أو الإجهاد أعراضا متشابهة. لا تستعمل إلا المبيدات المرخصة للزراعة المعنية (في المغرب: الدليل الصحي النباتي لـ ONSSA).",
+  "Le guide oriente le diagnostic mais ne remplace pas une analyse de laboratoire. Plusieurs maladies peuvent coexister, et des carences, des ravageurs ou un stress peuvent donner des symptômes proches. Utilisez uniquement des produits homologués pour la culture.": "يوجه الدليل التشخيص لكنه لا يعوض التحليل المخبري. قد تجتمع عدة أمراض، وقد يعطي النقص العنصري أو الآفات أو الإجهاد أعراضا متشابهة. لا تستعمل إلا المبيدات المرخصة للزراعة المعنية.",
   "Accès au guide": "الولوج إلى الدليل",
   "L'accès est réservé. Envoyez une demande avec votre nom, votre établissement et le motif : l'administrateur l'examine et vous donne l'accès. Vous vous connectez ensuite avec votre e-mail et votre mot de passe.": "الولوج محصور. أرسل طلبا يتضمن اسمك ومؤسستك وسبب الطلب: يدرسه المسؤول ويمنحك الولوج. بعد ذلك تسجل الدخول ببريدك الإلكتروني وكلمة المرور.",
   "J'ai déjà un accès : se connecter": "لدي ولوج: تسجيل الدخول",
   "Commencer le diagnostic": "بدء التشخيص",
   "Guide réalisé par Hannani Cheikh et Abderrakib Zahid.": "دليل من إنجاز حناني الشيخ وعبد الرقيب زاهد.",
   "Crédits photos (Wikimedia Commons)": "مصادر الصور (Wikimedia Commons)",
-  "Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.": "دليل للمساعدة على التشخيص: يوجه الملاحظة لكنه لا يعوض التحليل المخبري. لا تستعمل إلا المبيدات المرخصة للزراعة المعنية (في المغرب: الدليل الصحي النباتي لـ ONSSA) واحترم الجرعات والآجال قبل الجني.",
+  "Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.": "دليل للمساعدة على التشخيص: يوجه الملاحظة لكنه لا يعوض التحليل المخبري. لا تستعمل إلا المبيدات المرخصة للزراعة المعنية واحترم الجرعات والآجال قبل الجني.",
 };
 // Textes qui contiennent une valeur variable (nombre, nom, adresse…).
 const P = [
