@@ -37,6 +37,8 @@ const T = {
   "Courgette": "الكوسة", "Melon": "البطيخ الأصفر", "Pastèque": "البطيخ الأحمر", "Laitue": "الخس", "Oignon": "البصل",
   "Ail": "الثوم", "Carotte": "الجزر", "Haricot": "الفاصوليا", "Fraise": "الفراولة", "Chou": "الكرنب",
   "Public domain": "ملك عام",
+  "Photo de fond : aleurodes (Bemisia tabaci) sous une feuille de courgette – David Riley, University of Georgia, Bugwood.org": "صورة الخلفية: الذبابة البيضاء (Bemisia tabaci) تحت ورقة كوسة – David Riley, University of Georgia, Bugwood.org",
+  "Photo de fond de l'en-tête (aleurodes, Bemisia tabaci, sur courgette)": "صورة خلفية الواجهة (الذبابة البيضاء Bemisia tabaci على الكوسة)",
   // Accès
   "Accès réservé": "ولوج محصور",
   "Vous avez besoin d'une autorisation d'accès pour utiliser ce guide. Envoyez une demande : l'administrateur l'acceptera ou la refusera.": "تحتاج إلى ترخيص بالولوج لاستعمال هذا الدليل. أرسل طلبا: سيقبله المسؤول أو يرفضه.",
