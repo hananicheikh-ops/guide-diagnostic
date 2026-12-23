@@ -90,6 +90,12 @@ textarea{min-height:90px;resize:vertical}
 .body p{margin:0}
 .body ul{margin:0;padding-left:20px}
 .body li.hit{font-weight:600;color:var(--acc)}
+.gobar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:light-dark(#ffffffee,#0e1812ee);border-top:1px solid var(--line);z-index:30;display:flex;justify-content:center}.gobar[hidden]{display:none}.gobar .btn{width:100%;max-width:520px;justify-content:center}
+@media(min-width:821px){.gobar{display:none}}
+@media(max-width:560px){body.inapp .hero{display:none}}
+.btn.sm{padding:6px 12px;font-size:13px;min-height:36px}
+.dx{background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 14px}.dxl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.dxl .btn{text-align:start;white-space:normal}
+.hits{grid-column:1/-1;margin-top:10px}.hit{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}.hitc{display:flex;flex-wrap:wrap;gap:6px}
 .empty{background:var(--card);border-radius:14px;padding:18px;color:var(--mut)}
 .note{margin-top:22px;padding:14px 16px;border-left:4px solid var(--acc);background:var(--accs);border-radius:8px;font-size:14px}
 .req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
@@ -218,7 +224,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
   <section id="crops" hidden>
     <div class="top">
       <div><h2>Choisissez une culture</h2><p class="small" style="margin:6px 0 0">Sélectionnez la culture observée pour passer au diagnostic.</p></div>
-      <input id="q" type="search" placeholder="Rechercher une culture…" aria-label="Rechercher une culture">
+      <input id="q" type="search" placeholder="Rechercher une culture, une maladie ou un ravageur…" aria-label="Rechercher une culture, une maladie ou un ravageur">
     </div>
     <div class="grid" id="grid"></div>
   </section>
@@ -237,8 +243,8 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
       </div>
       <div class="figs">
         <div><b>15</b><span>cultures maraîchères</span></div>
-        <div><b>89</b><span>maladies, ravageurs et troubles décrits</span></div>
-        <div><b>88</b><span>symptômes et critères à observer</span></div>
+        <div><b>91</b><span>maladies, ravageurs et troubles décrits</span></div>
+        <div><b>92</b><span>symptômes et critères à observer</span></div>
         <div><b>6</b><span>types d'agents causals</span></div>
       </div>
     </div>
@@ -309,6 +315,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=25"></script>
+<script type="module" src="app.js?v=26"></script>
 </body>
 </html>

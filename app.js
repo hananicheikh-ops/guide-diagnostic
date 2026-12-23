@@ -25,7 +25,7 @@ let reqs = [], acces = {}, obs = [];
 const configured = !Object.values(firebaseConfig).some(v => String(v).includes("A_REMPLIR")) && !ADMIN_EMAIL.includes("A_REMPLIR");
 
 /* ---------- Affichage des écrans ---------- */
-function hideApp() {
+function hideApp() { document.body.classList.remove("inapp");
   ["crops", "diag", "admin", "obs"].forEach(s => $(s).hidden = true);
   $("nav").hidden = true;
 }
@@ -163,6 +163,7 @@ async function loadContent() {
 function openApp() {
   granted = true;
   $("gate").hidden = true; $("hask").hidden = true;
+  document.body.classList.add("inapp");
   $("nav").hidden = false; $("navAdmin").hidden = !isAdmin;
   $("navObsT").textContent = isAdmin ? "Observations reçues" : "Mes observations";
   watchObs();
@@ -178,11 +179,17 @@ function show(v) {
 }
 
 /* ---------- Cultures ---------- */
+const norm = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function renderCrops() {
-  const q = $("q").value.trim().toLowerCase();
-  $("grid").innerHTML = C.filter(c => !q || c.n.toLowerCase().includes(q)).map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id, c.n)}<b>${esc(c.n)}</b><small>${c.d.length} maladies et troubles</small></button>`).join("") || '<p class="empty">Aucune culture ne correspond.</p>';
+  const q = norm($("q").value.trim());
+  const crops = C.filter(c => !q || norm(c.n).includes(q));
+  // Recherche d'une maladie ou d'un ravageur par son nom ou son agent (ex. « Tuta », « mildiou », « Fusarium »).
+  const fiches = q.length >= 3 ? Object.keys(D).filter(k => norm(D[k].n + " " + D[k].a).includes(q)).map(k => [k, C.filter(c => c.d.includes(k))]).filter(x => x[1].length) : [];
+  $("grid").innerHTML = crops.map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id, c.n)}<b>${esc(c.n)}</b><small>${c.d.length} fiches (maladies, ravageurs, troubles)</small></button>`).join("")
+    + (fiches.length ? `<div class="hits"><h3>Fiches correspondantes (${fiches.length})</h3>${fiches.slice(0, 30).map(([k, cs]) => `<div class="hit"><div><b>${esc(D[k].n)}</b> <span class="pill ${D[k].t}">${TYPES[D[k].t]}</span><br><i class="small">${esc(D[k].a)}</i></div><div class="hitc">${cs.map(c => `<button type="button" class="btn ghost sm" data-c="${esc(c.id)}" data-k="${esc(k)}">${esc(c.n)}</button>`).join("")}</div></div>`).join("")}</div>` : "")
+    || '<p class="empty">Aucune culture ni aucune fiche ne correspond.</p>';
 }
-$("grid").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; state.crop = b.dataset.c; state.sel = []; show("diag"); window.scrollTo({ top: 0 }); });
+$("grid").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; state.crop = b.dataset.c; state.sel = []; state.open = b.dataset.k || null; show("diag"); $("diag").scrollIntoView({ block: "start" }); });
 $("q").addEventListener("input", renderCrops);
 
 /* ---------- Diagnostic ---------- */
@@ -192,10 +199,11 @@ function renderDiag() {
   const groups = Object.keys(ORG).map(o => [o, syms.filter(s => S[s][0] === o)]).filter(g => g[1].length);
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
   <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
-  <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
+  <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies, ravageurs et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
   ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${symPh(s)?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(S[s][1])}"><img src="img/sym/${esc(symPh(s).f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
   <div class="res" id="res"></div></div>
+  <div class="gobar" id="gobar" hidden><button class="btn" type="button" id="goRes"></button></div>
   <div class="panel photo">
     <h3>Joindre une photo de la maladie observée</h3>
     <p class="small" style="margin:4px 0 12px">Photographiez de près l'organe atteint, à la lumière du jour. La photo est envoyée à l'administrateur avec la culture, les symptômes cochés et le diagnostic proposé. Sa réponse apparaîtra dans « Mes observations ».</p>
@@ -224,15 +232,32 @@ function renderDiag() {
   bindPhoto(c);
   $("back").onclick = () => { show("crops"); window.scrollTo({ top: 0 }); };
   $("reset").onclick = () => { state.sel = []; renderDiag(); };
+  $("goRes").onclick = () => $("res").scrollIntoView({ behavior: "smooth", block: "start" });
+  resSeen = false; resObs?.disconnect();
+  resObs = new IntersectionObserver(es => { resSeen = es.some(x => x.isIntersecting); goBar(); }); resObs.observe($("res"));
   $("diag").querySelector(".panel").addEventListener("change", e => {
     if (e.target.type !== "checkbox") return; const v = e.target.value;
     state.sel = e.target.checked ? [...state.sel, v] : state.sel.filter(x => x !== v); renderRes(c);
   });
   renderRes(c);
 }
+let resObs = null, resSeen = false;
+// Sur téléphone, les résultats sont sous la liste des symptômes : un bouton fixe y mène.
+function goBar() {
+  const b = $("gobar"); if (!b) return; const n = state.sel.length;
+  b.hidden = !n || resSeen;
+  $("goRes").textContent = `Voir le diagnostic (${n} symptôme${n > 1 ? "s" : ""} coché${n > 1 ? "s" : ""})`;
+}
+// Symptômes qui départagent les fiches de tête : présents dans certaines, absents des autres.
+function discrim(c, r) {
+  const top = r.filter(x => x.p >= r[0].p * 0.7).slice(0, 4); if (top.length < 2) return [];
+  const cnt = {};
+  top.forEach(x => D[x.k].s.forEach(s => { if (!state.sel.includes(s)) cnt[s] = (cnt[s] || 0) + 1; }));
+  return Object.keys(cnt).filter(s => cnt[s] < top.length).sort((a, b) => Math.abs(cnt[a] - top.length / 2) - Math.abs(cnt[b] - top.length / 2) || S[a][0].localeCompare(S[b][0])).slice(0, 6);
+}
 function card(k, m, pct, first) {
   const d = D[k];
-  return `<details class="dz${first ? " top1" : ""}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
+  return `<details class="dz${first ? " top1" : ""}" data-k="${esc(k)}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
   <div class="body"><div class="gal" data-gal="${esc(k)}">${galHtml(k)}</div><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
   <h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
 }
@@ -283,15 +308,26 @@ function rank(c, sel) {
 function renderRes(c) {
   const sel = state.sel; let h;
   if (!sel.length) {
-    h = `<h3>Maladies : ${esc(c.n.toLowerCase())}</h3><div class="empty" style="margin-bottom:14px">Aucun symptôme coché : voici toutes les maladies répertoriées. Cochez les symptômes à gauche pour obtenir un diagnostic orienté.</div>` + c.d.map(k => card(k, 0, null, false)).join("");
+    h = `<h3>Fiches : ${esc(c.n.toLowerCase())}</h3><div class="empty" style="margin-bottom:14px">Aucun symptôme coché : voici toutes les maladies, ravageurs et troubles répertoriés. Cochez les symptômes observés pour obtenir un diagnostic orienté.</div>` + c.d.map(k => card(k, 0, null, false)).join("");
   } else {
     const r = rank(c, sel);
     const rest = c.d.filter(k => !r.some(x => x.k === k));
-    h = `<h3>Diagnostic probable</h3>` + (r.length ? r.map((x, i) => card(x.k, x.m, x.p, i === 0)).join("") : '<div class="empty">Aucune maladie de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.</div>')
-      + (rest.length ? `<details class="dz" style="margin-top:18px"><summary><b>Autres maladies de la culture (${rest.length})</b></summary><div class="body">${rest.map(k => card(k, 0, null, false)).join("")}</div></details>` : "");
+    const dx = r.length ? discrim(c, r) : [];
+    h = `<h3>Diagnostic probable</h3>` + (dx.length ? `<div class="dx"><b>Pour départager les premières fiches, vérifiez :</b><div class="dxl">${dx.map(s => `<button type="button" class="btn ghost sm" data-add="${esc(s)}">+ ${esc(S[s][1])}</button>`).join("")}</div><span class="small">Cochez seulement ce que vous observez réellement.</span></div>` : "") + (r.length ? r.map((x, i) => card(x.k, x.m, x.p, i === 0)).join("") : '<div class="empty">Aucune fiche de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.</div>')
+      + (rest.length ? `<details class="dz" style="margin-top:18px"><summary><b>Autres fiches de la culture (${rest.length})</b></summary><div class="body">${rest.map(k => card(k, 0, null, false)).join("")}</div></details>` : "");
   }
-  $("res").innerHTML = h + '<div class="note">Orientation à confirmer : plusieurs maladies peuvent coexister, et certains symptômes (carences, ravageurs, stress) leur ressemblent. En cas de doute, envoyez un échantillon à un laboratoire de diagnostic.</div>';
+  $("res").innerHTML = h + '<div class="note">Orientation à confirmer : plusieurs problèmes peuvent coexister (maladie, ravageur, carence, stress) et se ressembler. Lisez la rubrique « Ne pas confondre avec » et, en cas de doute, envoyez un échantillon à un laboratoire de diagnostic.</div>';
+  goBar();
+  if (state.open) {
+    const d = $("res").querySelector(`details[data-k="${CSS.escape(state.open)}"]`); state.open = null;
+    if (d) { let p = d.parentElement.closest("details"); if (p) p.open = true; d.open = true; d.dispatchEvent(new Event("toggle")); setTimeout(() => d.scrollIntoView({ block: "start" }), 50); }
+  }
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-add]"); if (!b) return;
+  const s = b.dataset.add, cb = document.getElementById("s-" + s); if (!cb || state.sel.includes(s)) return;
+  cb.checked = true; state.sel = [...state.sel, s]; renderRes(C.find(x => x.id === state.crop));
+});
 
 /* ---------- Photos des observations ---------- */
 let photoData = null;
