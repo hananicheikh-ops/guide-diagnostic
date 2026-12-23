@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr">
+<script>try{if(localStorage.getItem("lang")==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl"}}catch(e){}</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide pratique de diagnostic des maladies</title>
 <meta name="description" content="Guide pratique de diagnostic des maladies des cultures maraîchères, à accès contrôlé.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1812);--ink:light-dark(#122018,#e6eee8);--mut:light-dark(#4f6157,#9fb3a6);--card:light-dark(#eef5ef,#16251c);--line:light-dark(#d5e3d8,#26392d);--g:#17452a;--g2:light-dark(#2f7a47,#6fc08a);--acc:#d8432b;--accs:light-dark(#fbe4df,#3a1c17)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -15,8 +16,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 button,input,textarea{font:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{background:var(--g);color:#f1f7f2}
-header .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:36px 30px}
+header{background:var(--g);color:#f1f7f2;position:relative}
+.langb{position:absolute;top:12px;inset-inline-end:16px;z-index:5;background:#ffffff1f;color:#fff;border:1px solid #ffffff55;border-radius:999px;padding:6px 16px;font:600 15px/1.2 "Noto Sans Arabic",Inter,system-ui,sans-serif;cursor:pointer;min-height:36px}.langb:hover{background:#ffffff33}
+:root[lang=ar] body,:root[lang=ar] h1,:root[lang=ar] h2,:root[lang=ar] h3,:root[lang=ar] button,:root[lang=ar] input,:root[lang=ar] textarea{font-family:"Noto Sans Arabic",Inter,system-ui,sans-serif}
+:root[lang=ar] h1,:root[lang=ar] h2,:root[lang=ar] h3{line-height:1.35}
+:root[lang=ar] .langb{font-family:Inter,system-ui,sans-serif}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:58px 30px}
 header h1{font-size:clamp(32px,5vw,52px);font-weight:800}
 .sub{margin:10px 0 0;font-size:18px;color:#cfe5d5}
 .authors{margin:18px 0 0;font:600 20px/1.3 Archivo,sans-serif;color:#fff}
@@ -28,7 +33,7 @@ header h1{font-size:clamp(32px,5vw,52px);font-weight:800}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
 nav button{background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
 nav button.on{background:#fff;color:var(--g);font-weight:600}
-nav .badge{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;margin-left:6px;font-size:13px}
+nav .badge{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;margin-inline-start:6px;font-size:13px}
 main{padding:28px 0 60px}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -60,7 +65,7 @@ textarea{min-height:90px;resize:vertical}
 .head{display:flex;gap:14px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
 .head svg{width:64px;height:64px}
 .head img.ph{width:72px;height:72px;object-fit:cover;border-radius:50%;flex:none}
-.credits{font-size:12px;color:#5b6b60;margin-top:18px}.credits summary{cursor:pointer}.credits ul{columns:2;margin:8px 0 0;padding-left:18px}.credits li{break-inside:avoid;margin-bottom:3px}@media(max-width:560px){.credits ul{columns:1}}
+.credits{font-size:12px;color:#5b6b60;margin-top:18px}.credits summary{cursor:pointer}.credits ul{columns:2;margin:8px 0 0;padding-inline-start:18px}.credits li{break-inside:avoid;margin-bottom:3px}@media(max-width:560px){.credits ul{columns:1}}
 .head h2{font-size:clamp(28px,4vw,40px)}
 .panel{background:var(--card);border-radius:16px;padding:18px}
 .panel h3{font-size:20px;margin-bottom:4px}
@@ -72,7 +77,7 @@ textarea{min-height:90px;resize:vertical}
 .chip span{display:block;padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;line-height:1.35;min-height:44px;display:flex;align-items:center}
 .chip input:checked+span{background:var(--g2);border-color:var(--g2);color:light-dark(#fff,#0e1812);font-weight:600}
 .chip input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
-.sph{position:relative;z-index:1;flex:none;width:38px;height:38px;margin:-4px 10px -4px -6px;padding:0;border:0;border-radius:8px;overflow:hidden;cursor:zoom-in;background:var(--card)}.sph img{width:100%;height:100%;object-fit:cover;display:block}.sph:focus-visible{outline:3px solid var(--acc)}
+.sph{position:relative;z-index:1;flex:none;width:38px;height:38px;margin-block:-4px;margin-inline:-6px 10px;padding:0;border:0;border-radius:8px;overflow:hidden;cursor:zoom-in;background:var(--card)}.sph img{width:100%;height:100%;object-fit:cover;display:block}.sph:focus-visible{outline:3px solid var(--acc)}
 .res h3{font-size:22px;margin-bottom:12px}
 .dz{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
 .dz summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
@@ -88,7 +93,7 @@ textarea{min-height:90px;resize:vertical}
 .body{padding:0 16px 16px}
 .body h5{margin:14px 0 4px;font-size:14px;color:var(--g2)}
 .body p{margin:0}
-.body ul{margin:0;padding-left:20px}
+.body ul{margin:0;padding-inline-start:20px}
 .body li.hit{font-weight:600;color:var(--acc)}
 .gobar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:light-dark(#ffffffee,#0e1812ee);border-top:1px solid var(--line);z-index:30;display:flex;justify-content:center}.gobar[hidden]{display:none}.gobar .btn{width:100%;max-width:520px;justify-content:center}
 @media(min-width:821px){.gobar{display:none}}
@@ -97,7 +102,7 @@ textarea{min-height:90px;resize:vertical}
 .dx{background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 14px}.dxl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.dxl .btn{text-align:start;white-space:normal}
 .hits{grid-column:1/-1;margin-top:10px}.hit{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}.hitc{display:flex;flex-wrap:wrap;gap:6px}
 .empty{background:var(--card);border-radius:14px;padding:18px;color:var(--mut)}
-.note{margin-top:22px;padding:14px 16px;border-left:4px solid var(--acc);background:var(--accs);border-radius:8px;font-size:14px}
+.note{margin-top:22px;padding:14px 16px;border-inline-start:4px solid var(--acc);background:var(--accs);border-radius:8px;font-size:14px}
 .req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
 .req b{font:600 18px Archivo,sans-serif}
 .req p{margin:4px 0 0;font-size:14px}
@@ -186,7 +191,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 .obh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
 .obh b{font:600 19px Archivo,sans-serif}
 .lbl{display:block;font-size:12px;font-weight:600;color:var(--g2);margin-bottom:2px}
-.avis{background:var(--bg);border-left:4px solid var(--g2);border-radius:8px;padding:10px 12px;margin:4px 0 8px;white-space:pre-line}
+.avis{background:var(--bg);border-inline-start:4px solid var(--g2);border-radius:8px;padding:10px 12px;margin:4px 0 8px;white-space:pre-line}
 .ob .acts{display:flex;gap:8px;flex-wrap:wrap}
 .zoomb{max-width:min(96vw,1000px);text-align:center}
 .zoomb img{max-width:100%;max-height:80vh;border-radius:12px;display:block;margin:0 auto 12px}
@@ -200,6 +205,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 </head>
 <body>
 <header>
+  <button id="lang" class="langb" type="button">العربية</button>
   <div class="wrap">
     <div>
       <h1>Guide pratique de diagnostic des maladies</h1>
@@ -315,6 +321,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture (au Maroc : index phytosanitaire de l'ONSSA) et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=26"></script>
+<script type="module" src="app.js?v=27"></script>
 </body>
 </html>

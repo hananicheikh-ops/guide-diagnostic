@@ -4,9 +4,11 @@ import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, colle
 import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=24";
 import { ICON } from "./icons.js?v=24";
 import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=24";
+import { AR, setLang, TYPES_AR, ORG_AR, startI18n } from "./i18n.js?v=27";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
+if (AR) { Object.assign(TYPES, TYPES_AR); Object.assign(ORG, ORG_AR); }
 
 const $ = i => document.getElementById(i);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -15,9 +17,14 @@ const lock = '<div class="lock"><svg width="26" height="26" viewBox="0 0 24 24" 
 
 $("hero").innerHTML = PEST_PHOTOS.map(([k, n]) => `<figure><img src="img/pests/${k}.jpg" alt="${n}" width="360" height="360"><figcaption>${n}</figcaption></figure>`).join("");
 $("credits").innerHTML = CREDITS.map(([s, a, l, u]) => `<li>${s} : <a href="${u}" target="_blank" rel="noopener">${a}</a>, ${l}</li>`).join("");
+$("lang").textContent = AR ? "Français" : "العربية"; $("lang").lang = AR ? "fr" : "ar";
+$("lang").onclick = () => setLang(AR ? "fr" : "ar");
+startI18n();
 
 /* ---------- État ---------- */
 let S = {}, D = {}, C = [];
+// Noms français conservés en version arabe : les observations envoyées à l'administrateur restent en français.
+let FRN = { S: {}, D: {}, C: {} };
 let state = { view: "crops", crop: null, sel: [], tab: "attente", authTab: "demande" };
 let auth, db, me = null, isAdmin = false, isOwner = false, admins = [], granted = false, unsubs = [];
 let reqs = [], acces = {}, obs = [];
@@ -157,7 +164,15 @@ function showVerify() {
 async function loadContent() {
   const s = await getDoc(doc(db, "guide", "contenu"));
   if (!s.exists()) return false;
-  ({ S, D, C } = s.data());
+  let A; ({ S, D, C, A } = s.data());
+  FRN = { S: {}, D: {}, C: {} };
+  for (const k in S) FRN.S[k] = S[k][1]; for (const k in D) FRN.D[k] = D[k].n; for (const c of C) FRN.C[c.id] = c.n;
+  // Version arabe : le contenu traduit remplace le texte français quand la traduction existe.
+  if (AR && A) {
+    for (const k in S) if (A.S?.[k]) S[k] = [S[k][0], A.S[k], ...S[k].slice(2)];
+    for (const k in D) if (A.D?.[k]) D[k] = { ...D[k], ...A.D[k] };
+    C = C.map(c => A.C?.[c.id] ? { ...c, n: A.C[c.id] } : c);
+  }
   return true;
 }
 function openApp() {
@@ -286,13 +301,13 @@ document.addEventListener("click", e => {
   if (t === "s") {
     e.preventDefault(); e.stopPropagation();
     const p = symPh(k); if (!p?.f) return; const m = $("lb"); m.hidden = false;
-    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
+    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l && !AR ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
     $("lbX").onclick = () => { m.hidden = true; m.innerHTML = ""; }; $("lbX").focus();
     return;
   }
   const d = D[k]; if (!d) return;
   let img, cap;
-  if (t === "r") { const p = d.ph[+i]; if (!phOk(p)) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
+  if (t === "r") { const p = d.ph[+i]; if (!phOk(p)) return; img = `img/sym/${esc(p.f)}.jpg`; cap = `${p.l && !AR ? esc(p.l) + "<br>" : ""}<span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/EPPO|Bugwood/.test(p.lic || "") ? "" : " (Wikimedia Commons)"}</span>`; }
   else { const g = (galCache[k] || []).find(x => x.id === i); if (!g || !okPhoto(g.photo)) return; img = g.photo; cap = `${g.legende ? esc(g.legende) + "<br>" : ""}<span class="small">Photo de terrain validée${g.cropName ? " · " + esc(g.cropName) : ""} · ${fmt(g.at)}</span>`; }
   const m = $("lb"); m.hidden = false;
   m.innerHTML = `<div class="zoomb"><img src="${img}" alt="${esc(d.n)}"><p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i><br>${cap}</p><p class="acts" style="justify-content:center">${t === "g" && isAdmin ? `<button class="btn ghost" type="button" id="lbDel">Retirer de la galerie</button>` : ""}<button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
@@ -391,7 +406,7 @@ function bindPhoto(c) {
     const b = $("phSend"); b.disabled = true; $("phMsg").textContent = "Envoi en cours…";
     try {
       const ob = {
-        uid: me.uid, email: me.email || "", nom: me.displayName || "", crop: c.id, cropName: c.n,
+        uid: me.uid, email: me.email || "", nom: me.displayName || "", crop: c.id, cropName: FRN.C[c.id] || c.n,
         sel: [...state.sel], top: rank(c, state.sel).slice(0, 3).map(x => x.k),
         comment: $("phCom").value.trim(), photo: photoData, at: Date.now()
       };
@@ -410,8 +425,8 @@ async function toDrive(ob) {
     const idToken = await me.getIdToken();
     await fetch(DRIVE_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ idToken, photo: ob.photo, nom: ob.nom, culture: ob.cropName,
-        symptomes: ob.sel.filter(s => S[s]).map(s => S[s][1]).join(" ; "),
-        diagnostic: ob.top.filter(k => D[k]).map(k => D[k].n).join(", "), commentaire: ob.comment }) });
+        symptomes: ob.sel.filter(s => S[s]).map(s => FRN.S[s] || S[s][1]).join(" ; "),
+        diagnostic: ob.top.filter(k => D[k]).map(k => FRN.D[k] || D[k].n).join(", "), commentaire: ob.comment }) });
   } catch (e) {}
 }
 function watchObs() {
@@ -437,7 +452,7 @@ function renderObs() {
     return `<article class="ob">
       ${okPhoto(o.photo) ? `<button type="button" class="obimg" data-zoom="${esc(o.id)}" aria-label="Agrandir la photo"><img src="${o.photo}" alt="Photo envoyée : ${esc(o.cropName)}"></button>` : ""}
       <div class="obb">
-        <p class="obh"><b>${esc(o.cropName || (c && c.n) || "")}</b><span class="small">${fmtH(o.at)}</span></p>
+        <p class="obh"><b>${esc((c && c.n) || o.cropName || "")}</b><span class="small">${fmtH(o.at)}</span></p>
         ${isAdmin ? `<p class="small">${esc(o.nom || reqs.find(r => r.id === o.uid)?.nom || "Sans nom")} · ${esc(o.email)}</p>` : ""}
         ${sym ? `<p><span class="lbl">Symptômes cochés</span>${sym}</p>` : ""}
         ${top ? `<p><span class="lbl">Diagnostic proposé par le guide</span>${top}</p>` : ""}
@@ -494,7 +509,7 @@ async function renderWarn() {
       if (!ok) throw new Error("format");
       const nested = v => Array.isArray(v) ? v.some(x => Array.isArray(x) || nested(x)) : v && typeof v === "object" ? Object.values(v).some(nested) : false;
       if (Array.isArray(n.C) && [n.S, n.D].some(o => Object.values(o).some(x => Array.isArray(x) ? x.some(Array.isArray) : nested(x)))) throw new Error("format");
-      await setDoc(doc(db, "guide", "contenu"), { S: n.S, D: n.D, C: n.C });
+      await setDoc(doc(db, "guide", "contenu"), n.A ? { S: n.S, D: n.D, C: n.C, A: n.A } : { S: n.S, D: n.D, C: n.C });
       await loadContent(); renderCrops(); await renderWarn(); $("imsg").textContent = `Contenu mis à jour : ${Object.keys(D).length} fiches, ${Object.keys(S).length} symptômes.`;
     } catch (err) { $("imsg").textContent = err?.code ? msgErr(err) : "Fichier invalide : ce n'est pas un fichier de contenu du guide."; }
     e.target.value = "";
@@ -511,8 +526,8 @@ async function renderWarn() {
 const ST = id => acces[id]?.statut === "accepte" ? "accepte" : acces[id]?.statut === "refuse" ? "refuse" : "attente";
 const LAB = { toutes: "Toutes", attente: "En attente", accepte: "Acceptées", refuse: "Refusées" };
 const ONE = { attente: "En attente", accepte: "Accès accordé", refuse: "Refusé" };
-const fmt = t => t ? new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
-const fmtH = t => t ? new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+const fmt = t => t ? new Date(t).toLocaleDateString(AR ? "ar-MA" : "fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
+const fmtH = t => t ? new Date(t).toLocaleString(AR ? "ar-MA" : "fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 function filtered() {
   const q = ($("aq").value || "").trim().toLowerCase();
   return reqs.filter(r => (state.tab === "toutes" || ST(r.id) === state.tab) && (!q || [r.nom, r.email, r.org, r.motif].join(" ").toLowerCase().includes(q)))
@@ -656,7 +671,7 @@ if (!configured) {
   gate(lock + `<h2>Configuration à terminer</h2><p>Renseignez la configuration Firebase et l'e-mail administrateur dans <code>config.js</code> (voir le fichier LISEZMOI.md).</p>`);
 } else {
   const app = initializeApp(firebaseConfig);
-  auth = getAuth(app); auth.languageCode = "fr"; db = getFirestore(app);
+  auth = getAuth(app); auth.languageCode = AR ? "ar" : "fr"; db = getFirestore(app);
   onAuthStateChanged(auth, async u => {
     unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {}; galCache = {};
     if (!u) { state.view = "crops"; return landing(); }
