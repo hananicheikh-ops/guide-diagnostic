@@ -169,6 +169,10 @@ td .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .crops-list{background:var(--card);border-radius:14px;padding:16px 18px;font-size:17px;margin:0 0 30px}
 .ab-box{background:var(--card);border-radius:14px;padding:20px}
 .ab-box p{margin:0}
+.ab-sea{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0 26px}
+.ab-sea .ab-h{margin:0 0 4px}
+.ab-sea .sea-m{font-weight:600;color:var(--green,#2e7d32);margin:0 0 8px}
+@media(max-width:760px){.ab-sea{grid-template-columns:1fr}}
 @media(max-width:760px){.ab-intro,.ab-two,.steps{grid-template-columns:1fr}}
 .photo{margin-top:24px}
 .phrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
@@ -248,8 +252,8 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
       </div>
       <div class="figs">
         <div><b>15</b><span>cultures maraîchères</span></div>
-        <div><b>91</b><span>maladies, ravageurs et troubles décrits</span></div>
-        <div><b>92</b><span>symptômes et critères à observer</span></div>
+        <div><b>102</b><span>maladies, ravageurs et troubles décrits</span></div>
+        <div><b>104</b><span>symptômes et critères à observer</span></div>
         <div><b>6</b><span>types d'agents causals</span></div>
       </div>
     </div>
@@ -279,9 +283,17 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
           <li><span class="pill V">Virus</span> TYLCV, ToBRFV, mosaïques, maladie bronzée…</li>
           <li><span class="pill N">Nématode</span> nématodes à galles, nématode des tiges…</li>
           <li><span class="pill R">Ravageur</span> Tuta absoluta, aleurodes, thrips, pucerons, acariens, noctuelles…</li>
-          <li><span class="pill P">Trouble abiotique</span> carences, salinité, froid, herbicides, coup de soleil…</li>
+          <li><span class="pill P">Trouble abiotique</span> carences, salinité, chaleur, vent chaud, herbicides, coup de soleil…</li>
         </ul>
       </div>
+    </div>
+
+    <h3 class="ab-h">Adapté aux zones chaudes du Sahel</h3>
+    <p>Les fiches tiennent compte des trois saisons sahéliennes : la même culture ne rencontre pas les mêmes problèmes selon la période de plantation.</p>
+    <div class="ab-sea">
+      <div class="ab-box"><h3 class="ab-h">Saison fraîche</h3><p class="sea-m">Novembre à février</p><p>Principale saison maraîchère. Nuits fraîches et rosée : mildious, pourriture grise, sclérotiniose, oïdium.</p></div>
+      <div class="ab-box"><h3 class="ab-h">Saison chaude et sèche</h3><p class="sea-m">Mars à juin</p><p>Plus de 40 °C, vent chaud (harmattan) : coulure des fleurs, aleurodes et virus, acariens, nématodes, pourriture charbonneuse, salinité.</p></div>
+      <div class="ab-box"><h3 class="ab-h">Hivernage</h3><p class="sea-m">Juillet à octobre</p><p>Pluies, chaleur humide : Sclerotium rolfsii, flétrissement bactérien, mouches des fruits, maladies des pépinières, criquets.</p></div>
     </div>
 
     <h3 class="ab-h">Les cultures couvertes</h3>
@@ -320,6 +332,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=30"></script>
+<script type="module" src="app.js?v=31"></script>
 </body>
 </html>
