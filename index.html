@@ -138,6 +138,9 @@ td .acts{display:flex;gap:6px;flex-wrap:wrap}
 td .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .motif{max-width:260px;color:var(--mut);font-size:14px}
 #bulk .btn{margin-bottom:12px}
+.parts h3{font-size:17px;margin:0 0 10px}.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.kpi.part b{color:var(--g2)}.asec{font-size:18px;margin:22px 0 6px}.asec:first-child{margin-top:4px}
+.pg{display:inline-grid;place-items:center;min-width:32px;height:32px;border-radius:9px;background:var(--g2);color:light-dark(#fff,#0e1812);font:800 16px/1 Archivo,sans-serif}
 .confirm{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:10}
 .confirm>div{background:var(--bg);border-radius:16px;padding:22px;max-width:440px}
 .confirm h3{font-size:22px;margin-bottom:8px}
@@ -316,11 +319,12 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
   </section>
 
   <section id="admin" hidden>
-    <div class="top"><div><h2>Tableau de bord administrateur</h2><p class="small" style="margin:6px 0 0">Contrôlez qui peut utiliser le guide : acceptez, refusez ou révoquez les accès.</p></div>
+    <div class="top"><div><h2>Tableau de bord administrateur</h2><p class="small" style="margin:6px 0 0">Contrôlez qui peut utiliser le guide : acceptez chaque personne dans la partie A ou la partie M, refusez ou révoquez les accès.</p></div>
       <button class="btn ghost" id="csv" type="button">Exporter la liste (CSV)</button></div>
     <div id="awarn"></div>
     <div id="admins"></div>
     <div class="kpis" id="kpis"></div>
+    <div class="parts" id="parts"></div>
     <div class="tools">
       <div class="tabs" id="atabs"></div>
       <input id="aq" type="search" placeholder="Rechercher un nom, un e-mail, un établissement…" aria-label="Rechercher une demande">
@@ -333,6 +337,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
 </body>
 </html>

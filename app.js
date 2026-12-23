@@ -25,7 +25,7 @@ startI18n();
 let S = {}, D = {}, C = [];
 // Noms français conservés en version arabe : les observations envoyées à l'administrateur restent en français.
 let FRN = { S: {}, D: {}, C: {} };
-let state = { view: "crops", crop: null, sel: [], tab: "attente", authTab: "demande" };
+let state = { view: "crops", crop: null, sel: [], tab: "attente", part: "toutes", authTab: "demande" };
 let auth, db, me = null, isAdmin = false, isOwner = false, admins = [], granted = false, unsubs = [];
 let reqs = [], acces = {}, obs = [];
 
@@ -531,11 +531,13 @@ async function renderWarn() {
 const ST = id => acces[id]?.statut === "accepte" ? "accepte" : acces[id]?.statut === "refuse" ? "refuse" : "attente";
 const LAB = { toutes: "Toutes", attente: "En attente", accepte: "Acceptées", refuse: "Refusées" };
 const ONE = { attente: "En attente", accepte: "Accès accordé", refuse: "Refusé" };
+const GR = id => ST(id) === "accepte" && ["A", "M"].includes(acces[id]?.groupe) ? acces[id].groupe : "";
+const PARTS = ["A", "M"];
 const fmt = t => t ? new Date(t).toLocaleDateString(AR ? "ar-MA" : "fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
 const fmtH = t => t ? new Date(t).toLocaleString(AR ? "ar-MA" : "fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 function filtered() {
   const q = ($("aq").value || "").trim().toLowerCase();
-  return reqs.filter(r => (state.tab === "toutes" || ST(r.id) === state.tab) && (!q || [r.nom, r.email, r.org, r.motif].join(" ").toLowerCase().includes(q)))
+  return reqs.filter(r => (state.tab === "toutes" || ST(r.id) === state.tab) && (state.part === "toutes" || GR(r.id) === state.part) && (!q || [r.nom, r.email, r.org, r.motif].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 function renderAdmin() {
@@ -545,22 +547,35 @@ function renderAdmin() {
   const cls = { toutes: "", attente: "w", accepte: "a", refuse: "r" };
   $("kpis").innerHTML = Object.keys(LAB).map(k => `<button type="button" class="kpi ${cls[k]}${state.tab === k ? " on" : ""}" data-t="${k}"><span>${k === "toutes" ? "Demandes reçues" : LAB[k]}</span><b>${n[k]}</b></button>`).join("");
   $("atabs").innerHTML = Object.keys(LAB).map(k => `<button type="button" data-t="${k}" class="${state.tab === k ? "on" : ""}">${LAB[k]} (${n[k]})</button>`).join("");
+  const np = { A: 0, M: 0 }; reqs.forEach(r => { const g = GR(r.id); if (g) np[g]++; });
+  $("parts").innerHTML = `<h3>Classement des personnes acceptées</h3><div class="pgrid">${PARTS.map(g => `<button type="button" class="kpi part${state.part === g ? " on" : ""}" data-p="${g}"><span>Partie ${g}</span><b>${np[g]}</b></button>`).join("")}<button type="button" class="kpi part${state.part === "toutes" ? " on" : ""}" data-p="toutes"><span>Les deux parties</span><b>${np.A + np.M}</b></button></div>`;
   const list = filtered();
   const pend = list.filter(r => ST(r.id) === "attente").length;
-  $("bulk").innerHTML = pend > 1 ? `<button class="btn" type="button" id="allOk">Accepter les ${pend} demandes en attente affichées</button>` : "";
-  $("alist").innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Utilisateur</th><th>Établissement</th><th>Motif</th><th>Demande</th><th>Statut</th><th>Dernière visite</th><th>Actions</th></tr></thead><tbody>${list.map(r => {
-    const s = ST(r.id), d = acces[r.id];
+  $("bulk").innerHTML = pend > 1 ? PARTS.map(g => `<button class="btn${g === "M" ? " ghost" : ""}" type="button" data-all="${g}">Accepter les ${pend} demandes en attente dans la partie ${g}</button>`).join(" ") : "";
+  const sec = r => { const s = ST(r.id), g = GR(r.id); return s === "accepte" ? (g ? "p" + g : "p0") : s; };
+  const SEC = [["attente", "Demandes en attente"], ["pA", "Partie A"], ["pM", "Partie M"], ["p0", "Acceptées, sans partie : choisissez A ou M"], ["refuse", "Refusées"]];
+  const row = r => {
+    const s = ST(r.id), d = acces[r.id], g = GR(r.id);
+    const acts = s === "accepte"
+      ? (g ? `<button class="btn ghost" data-a="move" data-g="${g === "A" ? "M" : "A"}" data-id="${esc(r.id)}" type="button">Passer en partie ${g === "A" ? "M" : "A"}</button>` : PARTS.map(p => `<button class="btn" data-a="move" data-g="${p}" data-id="${esc(r.id)}" type="button">Mettre en partie ${p}</button>`).join(""))
+      : PARTS.map(p => `<button class="btn" data-a="accepte" data-g="${p}" data-id="${esc(r.id)}" type="button">Accepter en partie ${p}</button>`).join("");
     return `<tr><td><b>${esc(r.nom || "Sans nom")}</b><br><span class="small">${esc(r.email)}</span></td><td>${esc(r.org)}</td><td class="motif">${esc(r.motif)}</td><td>${fmt(r.at)}</td>
     <td><span class="st ${s === "attente" ? "wait" : s === "accepte" ? "ok" : "no"}">${ONE[s]}</span>${d?.at ? `<br><span class="small">le ${fmt(d.at)}</span>` : ""}</td>
+    <td>${g ? `<span class="pg">${g}</span>` : ""}</td>
     <td>${s === "accepte" ? (r.vu ? fmtH(r.vu) : '<span class="small">Jamais</span>') : ""}</td>
-    <td><div class="acts">${s !== "accepte" ? `<button class="btn" data-a="accepte" data-id="${esc(r.id)}" type="button">Accepter</button>` : ""}${s !== "refuse" ? `<button class="btn red" data-a="refuse" data-id="${esc(r.id)}" type="button">${s === "accepte" ? "Révoquer" : "Refuser"}</button>` : ""}<button class="btn ghost" data-a="suppr" data-id="${esc(r.id)}" type="button">Supprimer</button></div></td></tr>`;
-  }).join("")}</tbody></table></div>` : `<div class="empty">${reqs.length ? "Aucune demande ne correspond." : "Aucune demande reçue pour le moment. Partagez l'adresse du site : les demandes apparaîtront ici."}</div>`;
+    <td><div class="acts">${acts}${s !== "refuse" ? `<button class="btn red" data-a="refuse" data-id="${esc(r.id)}" type="button">${s === "accepte" ? "Révoquer" : "Refuser"}</button>` : ""}<button class="btn ghost" data-a="suppr" data-id="${esc(r.id)}" type="button">Supprimer</button></div></td></tr>`;
+  };
+  const head = `<thead><tr><th>Utilisateur</th><th>Établissement</th><th>Motif</th><th>Demande</th><th>Statut</th><th>Partie</th><th>Dernière visite</th><th>Actions</th></tr></thead>`;
+  const groups = SEC.map(([k, t]) => [t, list.filter(r => sec(r) === k)]).filter(([, l]) => l.length);
+  $("alist").innerHTML = list.length ? groups.map(([t, l]) => `<h3 class="asec">${t} <span class="small">(${l.length})</span></h3><div class="scroll"><table class="stack">${head}<tbody>${l.map(row).join("")}</tbody></table></div>`).join("")
+    : `<div class="empty">${reqs.length ? "Aucune demande ne correspond." : "Aucune demande reçue pour le moment. Partagez l'adresse du site : les demandes apparaîtront ici."}</div>`;
   labelCells();
 }
 function labelCells() {
-  const t = $("alist").querySelector("table"); if (!t) return;
-  const h = [...t.rows[0].cells].map(c => c.textContent);
-  [...t.tBodies[0].rows].forEach(r => [...r.cells].forEach((c, i) => c.dataset.l = h[i]));
+  $("alist").querySelectorAll("table").forEach(t => {
+    const h = [...t.rows[0].cells].map(c => c.textContent);
+    [...t.tBodies[0].rows].forEach(r => [...r.cells].forEach((c, i) => c.dataset.l = h[i]));
+  });
 }
 function ask(title, text, label, fn) {
   const c = $("confirm"); c.hidden = false;
@@ -568,14 +583,15 @@ function ask(title, text, label, fn) {
   $("cNo").onclick = () => c.hidden = true; $("cOk").focus();
   $("cOk").onclick = async () => { $("cOk").disabled = true; try { await fn(); c.hidden = true; } catch (e) { $("cErr").textContent = msgErr(e); $("cErr").hidden = false; $("cOk").disabled = false; } };
 }
-const decide = (id, statut) => setDoc(doc(db, "acces", id), { statut, at: Date.now() });
+const decide = (id, statut, groupe) => setDoc(doc(db, "acces", id), statut === "accepte" ? { statut, groupe, at: Date.now() } : { statut, at: Date.now() });
 $("kpis").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { state.tab = b.dataset.t; renderAdmin(); } });
 $("atabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { state.tab = b.dataset.t; renderAdmin(); } });
 $("aq").addEventListener("input", renderAdmin);
+$("parts").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (!b) return; state.part = b.dataset.p; if (state.part !== "toutes") state.tab = "accepte"; renderAdmin(); });
 $("bulk").addEventListener("click", e => {
-  if (e.target.id !== "allOk") return;
+  const g = e.target.closest("[data-all]")?.dataset.all; if (!g) return;
   const ids = filtered().filter(r => ST(r.id) === "attente").map(r => r.id);
-  ask("Tout accepter ?", `${ids.length} personnes recevront l'accès au guide.`, "Accepter tout", () => Promise.all(ids.map(id => decide(id, "accepte"))));
+  ask(`Tout accepter dans la partie ${g} ?`, `${ids.length} personnes recevront l'accès au guide et seront classées dans la partie ${g}.`, "Accepter tout", () => Promise.all(ids.map(id => decide(id, "accepte", g))));
 });
 $("alist").addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b) return;
@@ -583,10 +599,11 @@ $("alist").addEventListener("click", async e => {
   if (b.dataset.a === "suppr") return ask("Supprimer la demande ?", `La demande de ${who} sera effacée et son accès retiré. Elle pourra envoyer une nouvelle demande.`, "Supprimer", async () => { await deleteDoc(doc(db, "acces", id)); await deleteDoc(doc(db, "demandes", id)); });
   if (b.dataset.a === "refuse" && ST(id) === "accepte") return ask("Révoquer l'accès ?", `${who} ne pourra plus consulter le guide.`, "Révoquer", () => decide(id, "refuse"));
   b.disabled = true;
-  try { await decide(id, b.dataset.a); } catch (err) { b.disabled = false; b.textContent = "Échec, réessayer"; }
+  const st = b.dataset.a === "move" ? "accepte" : b.dataset.a, g = b.dataset.g || null;
+  try { await (b.dataset.a === "move" ? setDoc(doc(db, "acces", id), { groupe: g }, { merge: true }) : decide(id, st, g)); } catch (err) { b.disabled = false; b.textContent = "Échec, réessayer"; }
 });
 $("csv").onclick = () => {
-  const rows = [["Nom", "E-mail", "Établissement", "Motif", "Date de demande", "Statut", "Décision le", "Dernière visite"], ...filtered().map(r => [r.nom, r.email, r.org, r.motif, fmt(r.at), ONE[ST(r.id)], fmt(acces[r.id]?.at), fmtH(r.vu)])];
+  const rows = [["Nom", "E-mail", "Établissement", "Motif", "Date de demande", "Statut", "Partie", "Décision le", "Dernière visite"], ...filtered().map(r => [r.nom, r.email, r.org, r.motif, fmt(r.at), ONE[ST(r.id)], GR(r.id), fmt(acces[r.id]?.at), fmtH(r.vu)])];
   const csv = "\ufeff" + rows.map(l => l.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "demandes-acces.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
