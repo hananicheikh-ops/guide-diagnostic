@@ -6,10 +6,10 @@ try { lang = localStorage.getItem("lang") === "ar" ? "ar" : "fr"; } catch (e) {}
 export const AR = lang === "ar";
 export function setLang(l) { try { localStorage.setItem("lang", l); } catch (e) {} location.reload(); }
 
-export const TYPES_AR = { F: "فطر / أوميسيت", B: "بكتيريا", V: "فيروس", N: "نيماتودا", R: "آفة حشرية أو أكاروسية", P: "اضطراب غير حيوي", A: "نبات طفيلي" };
+export const TYPES_AR = { F: "فطر / أوميسيت", B: "بكتيريا", V: "فيروس", N: "نيماتودا", R: "آفة (حشرة، أكاروس، حيوان)", P: "اضطراب غير حيوي", A: "نبات طفيلي" };
 // Autres noms courants des cultures, pour la recherche en arabe.
 export const SYN_AR = { tomate: "بندورة", pdt: "بطاطا", poivron: "فليفلة", aubergine: "بدنجان", courgette: "كوسا قرع", melon: "شمام", pasteque: "دلاح جح", haricot: "لوبيا", fraise: "فريز", chou: "ملفوف", carotte: "خيزو", laitue: "خص", gombo: "بامية باميا", niebe: "لوبيا نيبي", patate: "بطاطا حلوة بطاطة" };
-export const ORG_AR = { d: "التوزيع والظروف", i: "الآفات المشاهدة", f: "الأوراق", p: "النبات كاملا", t: "الساق والعنق", fr: "الثمار والقرون", r: "الجذور والدرنات والأبصال" };
+export const ORG_AR = { d: "التوزيع والظروف", i: "الآفات المشاهدة", f: "الأوراق", p: "النبات كاملا", t: "الساق والعنق", fr: "الثمار والقرون", e: "السنابل والعناقيد والحبوب", r: "الجذور والدرنات والأبصال" };
 
 const T = {
   // Méthode de terrain, saison, tests au champ
@@ -73,7 +73,7 @@ const T = {
   ": couper une tige, secouer une fleur, regarder à la loupe…": ": قطع ساق، هز زهرة، النظر بالعدسة…",
   // En-tête et navigation
   "Guide pratique de diagnostic des maladies": "الدليل العملي لتشخيص الأمراض",
-  "Cultures maraîchères : de l'observation des symptômes à la maladie probable et aux moyens de lutte.": "الزراعات الخضرية: من ملاحظة الأعراض إلى المرض المحتمل ووسائل المكافحة.",
+  "Cultures maraîchères et céréales : de l'observation des symptômes à la maladie probable et aux moyens de lutte.": "الزراعات الخضرية والحبوب: من ملاحظة الأعراض إلى المرض المحتمل ووسائل المكافحة.",
   "Réalisé par": "إنجاز",
   "Hannani Cheikh": "حناني الشيخ",
   "Abderrakib Zahid": "عبد الرقيب زاهد",
@@ -85,7 +85,7 @@ const T = {
   "Présentation": "تقديم الدليل",
   "Tableau de bord": "لوحة القيادة",
   "Se déconnecter": "تسجيل الخروج",
-  "Principaux ravageurs des cultures maraîchères": "أهم آفات الزراعات الخضرية",
+  "Principaux ravageurs des cultures": "أهم آفات الزراعات",
   "Chargement…": "جار التحميل…",
   "Vérification de votre accès…": "جار التحقق من حق الولوج…",
   // Ravageurs du bandeau et crédits photos
@@ -95,6 +95,7 @@ const T = {
   "Tomate": "الطماطم", "Pomme de terre": "البطاطس", "Poivron": "الفلفل", "Aubergine": "الباذنجان", "Concombre": "الخيار",
   "Courgette": "الكوسة", "Melon": "البطيخ الأصفر", "Pastèque": "البطيخ الأحمر", "Laitue": "الخس", "Oignon": "البصل",
   "Ail": "الثوم", "Carotte": "الجزر", "Haricot": "الفاصوليا", "Fraise": "الفراولة", "Chou": "الكرنب", "Gombo": "البامية", "Niébé": "اللوبيا (النيبي)", "Patate douce": "البطاطا الحلوة",
+  "Riz": "الأرز", "Mil": "الدخن", "Sorgho": "الذرة الرفيعة", "Maïs": "الذرة",
   "Public domain": "ملك عام",
   // Accès
   "Accès réservé": "ولوج محصور",
@@ -190,9 +191,9 @@ const T = {
   // Présentation
   "← Retour": "→ رجوع",
   "Qu'est-ce que ce guide ?": "ما هو هذا الدليل؟",
-  "Un outil d'aide au diagnostic des maladies des cultures maraîchères. À partir des symptômes que vous observez au champ ou sous serre, il vous oriente vers les maladies les plus probables et vous indique comment les reconnaître et les combattre.": "أداة للمساعدة على تشخيص أمراض الزراعات الخضرية. انطلاقا من الأعراض التي تلاحظها في الحقل أو داخل البيت المحمي، يوجهك نحو الأمراض الأكثر احتمالا ويبين لك كيف تتعرف عليها وتكافحها.",
+  "Un outil d'aide au diagnostic des maladies des cultures maraîchères et des céréales. À partir des symptômes que vous observez au champ ou sous serre, il vous oriente vers les maladies les plus probables et vous indique comment les reconnaître et les combattre.": "أداة للمساعدة على تشخيص أمراض الزراعات الخضرية والحبوب. انطلاقا من الأعراض التي تلاحظها في الحقل أو داخل البيت المحمي، يوجهك نحو الأمراض الأكثر احتمالا ويبين لك كيف تتعرف عليها وتكافحها.",
   "Il s'adresse aux étudiants en agronomie et en protection des plantes, aux techniciens de serre, aux conseillers agricoles et aux producteurs.": "وهو موجه لطلبة الهندسة الزراعية ووقاية النباتات، ولتقنيي البيوت المحمية، وللمستشارين الفلاحيين وللمنتجين.",
-  "cultures maraîchères": "زراعة خضرية",
+  "cultures : maraîchage et céréales": "زراعة: خضر وحبوب",
   "maladies, ravageurs et troubles décrits": "مرضا وآفة واضطرابا موصوفا",
   "symptômes et critères à observer": "عرضا ومعيارا للملاحظة",
   "types d'agents causals": "أنواع من العوامل المسببة",
@@ -213,7 +214,7 @@ const T = {
   "Les moyens de lutte": "وسائل المكافحة",
   ": prophylaxie, variétés résistantes, lutte biologique et familles de produits.": ": الوقاية، الأصناف المقاومة، المكافحة الحيوية وعائلات المبيدات.",
   "Les types d'agents": "أنواع العوامل",
-  "Champignon / Oomycète": "فطر / أوميسيت", "Bactérie": "بكتيريا", "Virus": "فيروس", "Nématode": "نيماتودا", "Ravageur": "آفة حشرية أو أكاروسية", "Trouble abiotique": "اضطراب غير حيوي",
+  "Champignon / Oomycète": "فطر / أوميسيت", "Bactérie": "بكتيريا", "Virus": "فيروس", "Nématode": "نيماتودا", "Ravageur": "آفة (حشرة، أكاروس، حيوان)", "Trouble abiotique": "اضطراب غير حيوي",
   "mildious, oïdiums, fusarioses, pourriture grise…": "البياض الزغبي، البياض الدقيقي، الذبول الفيوزاري، العفن الرمادي…",
   "chancre bactérien, gales, jambe noire…": "التقرح البكتيري، الجرب، الساق السوداء…",
   "TYLCV, ToBRFV, mosaïques, maladie bronzée…": "TYLCV، ToBRFV، الموزاييك، الذبول المتبقع…",
@@ -234,7 +235,7 @@ const T = {
   "Les cultures couvertes": "الزراعات المشمولة",
   "Plante parasite": "نبات طفيلي",
   "striga du niébé, plantes qui vivent sur les racines": "ستريغا اللوبيا، نباتات تعيش على الجذور",
-  "Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou · Gombo · Niébé · Patate douce": "الطماطم · البطاطس · الفلفل · الباذنجان · الخيار · الكوسة · البطيخ الأصفر · البطيخ الأحمر · الخس · البصل · الثوم · الجزر · الفاصوليا الخضراء · الفراولة · الكرنب · البامية · اللوبيا (النيبي) · البطاطا الحلوة",
+  "Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou · Gombo · Niébé · Patate douce · Riz · Mil · Sorgho · Maïs": "الطماطم · البطاطس · الفلفل · الباذنجان · الخيار · الكوسة · البطيخ الأصفر · البطيخ الأحمر · الخس · البصل · الثوم · الجزر · الفاصوليا الخضراء · الفراولة · الكرنب · البامية · اللوبيا (النيبي) · البطاطا الحلوة · الأرز · الدخن · الذرة الرفيعة · الذرة",
   "Bon à savoir": "معلومة مفيدة",
   "Le guide oriente le diagnostic mais ne remplace pas une analyse de laboratoire. Plusieurs maladies peuvent coexister, et des carences, des ravageurs ou un stress peuvent donner des symptômes proches. Utilisez uniquement des produits homologués pour la culture.": "يوجه الدليل التشخيص لكنه لا يعوض التحليل المخبري. قد تجتمع عدة أمراض، وقد يعطي النقص العنصري أو الآفات أو الإجهاد أعراضا متشابهة. لا تستعمل إلا المبيدات المرخصة للزراعة المعنية.",
   "Accès au guide": "الولوج إلى الدليل",

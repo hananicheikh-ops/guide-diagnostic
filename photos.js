@@ -1,6 +1,6 @@
 // Photos réelles (Wikimedia Commons) – voir CREDITS pour auteurs et licences.
 export const PEST_PHOTOS = [["puceron", "Puceron"], ["aleurode", "Aleurode"], ["thrips", "Thrips"], ["acarien", "Acarien tétranyque"], ["tuta", "Mineuse de la tomate (Tuta)"], ["noctuelle", "Chenille de noctuelle"], ["mouche", "Mouche mineuse"], ["nematode", "Nématode à galles"]];
-export const CROP_PHOTOS = ["tomate", "pdt", "poivron", "aubergine", "concombre", "courgette", "melon", "pasteque", "laitue", "oignon", "ail", "carotte", "haricot", "fraise", "chou", "gombo", "niebe", "patate"];
+export const CROP_PHOTOS = ["tomate", "pdt", "poivron", "aubergine", "concombre", "courgette", "melon", "pasteque", "laitue", "oignon", "ail", "carotte", "haricot", "fraise", "chou", "gombo", "niebe", "patate", "riz", "mil", "sorgho", "mais"];
 export const CREDITS = [
 [
 "Puceron",
@@ -157,5 +157,29 @@ export const CREDITS = [
 "Gerald Holmes, Strawberry Center, Cal Poly San Luis Obispo",
 "Bugwood.org, usage pédagogique",
 "https://www.ipmimages.org/browse/image/5605667"
+],
+[
+"Riz",
+"Ko Ko Maung",
+"Bugwood.org, usage pédagogique",
+"https://www.ipmimages.org/browse/image/5436372"
+],
+[
+"Mil",
+"Jeffrey Wilson, USDA Agricultural Research Service",
+"Bugwood.org, usage pédagogique",
+"https://www.ipmimages.org/browse/image/5331034"
+],
+[
+"Sorgho",
+"Gerald Holmes, Strawberry Center, Cal Poly San Luis Obispo",
+"Bugwood.org, usage pédagogique",
+"https://www.ipmimages.org/browse/image/5609627"
+],
+[
+"Maïs",
+"Dewey Lee, University of Georgia",
+"Bugwood.org, usage pédagogique",
+"https://www.ipmimages.org/browse/image/2977011"
 ]
 ];
