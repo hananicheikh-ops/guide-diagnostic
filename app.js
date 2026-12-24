@@ -3,8 +3,8 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=24";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=35";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=35";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=37";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=37";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -33,7 +33,7 @@ const configured = !Object.values(firebaseConfig).some(v => String(v).includes("
 
 /* ---------- Affichage des écrans ---------- */
 function hideApp() { document.body.classList.remove("inapp");
-  ["crops", "diag", "admin", "obs"].forEach(s => $(s).hidden = true);
+  ["crops", "diag", "admin", "obs", "meth"].forEach(s => $(s).hidden = true);
   $("nav").hidden = true;
 }
 function gate(html, { ask = false, no = false } = {}) {
@@ -192,7 +192,8 @@ function show(v) {
   closeAboutSilently();
   if (v !== "admin" && !C.length) v = isAdmin ? "admin" : "crops";
   state.view = v;
-  ["crops", "diag", "admin", "obs"].forEach(x => $(x).hidden = v !== x);
+  ["crops", "diag", "admin", "obs", "meth"].forEach(x => $(x).hidden = v !== x);
+  $("navMeth").classList.toggle("on", v === "meth");
   $("navCrops").classList.toggle("on", v === "crops" || v === "diag"); $("navAdmin").classList.toggle("on", v === "admin"); $("navObs").classList.toggle("on", v === "obs");
   if (v === "crops") renderCrops(); if (v === "diag") renderDiag(); if (v === "admin") renderAdmin(); if (v === "obs") renderObs();
 }
@@ -213,12 +214,20 @@ $("grid").addEventListener("click", e => { const b = e.target.closest("[data-c]"
 $("q").addEventListener("input", renderCrops);
 
 /* ---------- Diagnostic ---------- */
+// Saison sahélienne du jour : rappelle les problèmes à surveiller en priorité.
+function season() {
+  const m = new Date().getMonth();
+  return m >= 10 || m <= 1 ? ["Saison fraîche (novembre à février)", "mildious, pourriture grise, sclérotiniose, oïdium, pucerons, teigne du chou."]
+    : m <= 5 ? ["Saison chaude et sèche (mars à juin)", "coulure des fleurs, aleurodes et viroses, acariens, thrips, nématodes, pourriture charbonneuse, salinité."]
+    : ["Hivernage (juillet à octobre)", "Sclerotium rolfsii, flétrissement bactérien, mouches des fruits, fonte des semis en pépinière, chenilles et criquets."];
+}
 function renderDiag() {
   const c = C.find(x => x.id === state.crop); if (!c) return show("crops");
   const syms = [...new Set(c.d.flatMap(k => D[k].s))];
   const groups = Object.keys(ORG).map(o => [o, syms.filter(s => S[s][0] === o)]).filter(g => g[1].length);
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
   <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
+  <p class="sea"><b>Saison actuelle au Sahel :</b> <span>${season()[0]}</span> · <b>À surveiller en priorité :</b> <span>${season()[1]}</span></p>
   <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies, ravageurs et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
   ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${symPh(s)?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(S[s][1])}"><img src="img/sym/${esc(symPh(s).f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
@@ -279,7 +288,7 @@ function card(k, m, pct, first) {
   const d = D[k];
   return `<details class="dz${first ? " top1" : ""}" data-k="${esc(k)}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
   <div class="body"><div class="gal" data-gal="${esc(k)}">${galHtml(k)}</div><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
-  <h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
+  ${d.v ? `<div class="verif"><h5>Vérifier au champ</h5><p>${esc(d.v)}</p></div>` : ""}<h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
 }
 /* ---------- Galerie de photos de symptômes ---------- */
 let galCache = {};
@@ -494,6 +503,7 @@ $("obs").addEventListener("click", async e => {
   if (d) ask("Supprimer cette observation ?", "La photo et l'avis seront définitivement effacés.", "Supprimer", () => deleteDoc(doc(db, "observations", d.dataset.del)));
 });
 $("navObs").onclick = () => { show("obs"); window.scrollTo({ top: 0 }); };
+$("navMeth").onclick = () => { show("meth"); window.scrollTo({ top: 0 }); };
 
 /* ---------- Administration ---------- */
 async function renderWarn() {
@@ -615,10 +625,10 @@ let aboutSaved = [];
 function closeAboutSilently() { $("about").hidden = true; $("navAbout").classList.remove("on"); aboutSaved = []; }
 function openAbout() {
   if (!$("about").hidden) return;
-  aboutSaved = ["gate", "crops", "diag", "admin", "obs"].filter(id => !$(id).hidden);
+  aboutSaved = ["gate", "crops", "diag", "admin", "obs", "meth"].filter(id => !$(id).hidden);
   aboutSaved.forEach(id => $(id).hidden = true);
   $("about").hidden = false; $("aboutBack").hidden = false; $("navAbout").classList.add("on");
-  ["navCrops", "navAdmin", "navObs"].forEach(id => $(id).classList.remove("on"));
+  ["navCrops", "navAdmin", "navObs", "navMeth"].forEach(id => $(id).classList.remove("on"));
   $("aboutCta").textContent = granted || isAdmin ? "Commencer le diagnostic" : "Demander une autorisation d'accès";
   $("aboutLogin").hidden = !!me;
   window.scrollTo({ top: 0 });
@@ -635,7 +645,7 @@ function closeAbout() {
   const back = aboutSaved; $("about").hidden = true; $("navAbout").classList.remove("on"); aboutSaved = [];
   back.forEach(id => $(id).hidden = false);
   $("navCrops").classList.toggle("on", back.includes("crops") || back.includes("diag"));
-  $("navAdmin").classList.toggle("on", back.includes("admin")); $("navObs").classList.toggle("on", back.includes("obs"));
+  $("navAdmin").classList.toggle("on", back.includes("admin")); $("navObs").classList.toggle("on", back.includes("obs")); $("navMeth").classList.toggle("on", back.includes("meth"));
   window.scrollTo({ top: 0 });
 }
 const toLogin = () => { state.authTab = "connexion"; showWelcome(); $("email")?.focus(); };

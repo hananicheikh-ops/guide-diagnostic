@@ -161,6 +161,9 @@ td .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .steps li::before{content:counter(st);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;font:800 18px Archivo,sans-serif;margin-bottom:10px}
 .steps b{display:block;font:600 19px Archivo,sans-serif;margin-bottom:4px}
 .steps span{color:var(--mut);font-size:15px}
+.st6{grid-template-columns:repeat(3,minmax(0,1fr))}#meth .ab-box{margin:0}#meth .ticks li{font-size:15px}
+.verif{background:light-dark(#e8f3ec,#183024);border-inline-start:4px solid var(--g2);border-radius:10px;padding:10px 14px;margin:6px 0 10px}.verif h5{margin-top:0}
+.sea{background:var(--card);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px}
 .ab-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-bottom:30px}
 .ticks,.types{list-style:none;padding:0;margin:0}
 .ticks li,.types li{padding:9px 0;border-bottom:1px solid var(--line)}
@@ -221,6 +224,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
       <nav id="nav" hidden>
         <button id="navCrops" class="on" type="button">Cultures</button>
         <button id="navObs" type="button"><span id="navObsT">Mes observations</span><span class="badge" id="obadge" hidden></span></button>
+        <button id="navMeth" type="button">Méthode de terrain</button>
         <button id="navAbout" type="button">Présentation</button>
         <button id="navAdmin" type="button" hidden>Tableau de bord<span class="badge" id="badge" hidden></span></button>
         <button id="navOut" type="button">Se déconnecter</button>
@@ -245,6 +249,58 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 
   <section id="obs" hidden></section>
 
+  <section id="meth" hidden>
+    <h2>Méthode de diagnostic au champ</h2>
+    <p class="lead" style="margin:8px 0 22px">Un bon diagnostic se construit au champ, avant de choisir un traitement. Suivez ces étapes dans l'ordre.</p>
+    <ol class="steps st6">
+      <li><b>Regarder la parcelle de loin</b><span>Les plants malades sont-ils dispersés, en foyers qui s'agrandissent, en lignes, en bordure ou partout ? Une répartition géométrique oriente vers un trouble abiotique (eau, sel, traitement) ; des foyers qui s'étendent, vers une maladie ou un ravageur.</span></li>
+      <li><b>Questionner le producteur</b><span>Date de plantation, origine des plants et des semences, culture précédente, irrigation, engrais et traitements des deux dernières semaines, météo récente (pluie, vent chaud, nuits fraîches).</span></li>
+      <li><b>Examiner le plant entier</b><span>Du haut vers le bas : dessous des feuilles, fleurs, tige, collet et racines. Arrachez toujours un plant malade et un plant sain avec leur motte pour les comparer.</span></li>
+      <li><b>Chercher l'agent</b><span>Insecte ou acarien visible à la loupe, feutrage, poudre, sclérotes, exsudat bactérien. Faites le test « Vérifier au champ » indiqué dans la fiche.</span></li>
+      <li><b>Cocher les symptômes dans le guide</b><span>Cochez seulement ce que vous observez réellement, puis lisez « Ne pas confondre avec » pour les deux ou trois premières fiches.</span></li>
+      <li><b>Confirmer et suivre</b><span>En cas de doute, ou pour un virus ou une bactérie dangereuse, envoyez un échantillon à un laboratoire. Revenez voir la parcelle quelques jours plus tard pour suivre l'évolution.</span></li>
+    </ol>
+    <div class="ab-two">
+      <div class="ab-box"><h3 class="ab-h">La trousse de terrain</h3><ul class="ticks">
+        <li>Une loupe x10 (x20 pour les acariens microscopiques)</li>
+        <li>Un couteau ou un cutter pour fendre les tiges et les fruits</li>
+        <li>Une pelle ou un transplantoir pour arracher les plants avec la motte</li>
+        <li>Un verre transparent et de l'eau claire pour le test des bactéries</li>
+        <li>Une feuille de papier blanc pour secouer les insectes et les acariens</li>
+        <li>Des sacs plastiques, du papier journal, un marqueur et une glacière</li>
+        <li>Un téléphone pour photographier et envoyer la photo depuis le guide</li>
+      </ul></div>
+      <div class="ab-box"><h3 class="ab-h">Prélever un échantillon pour le laboratoire</h3><ul class="ticks">
+        <li>Prélevez des plants qui montrent le début des symptômes : sur un plant mort ou pourri, le laboratoire ne peut plus isoler l'agent.</li>
+        <li>Envoyez le plant entier avec ses racines et sa motte, la motte enveloppée dans un sac plastique fermé autour du collet.</li>
+        <li>Feuilles et fruits : dans du papier journal sec puis dans un sac, sans les laver ni les mouiller.</li>
+        <li>Nématodes : 500 g à 1 kg de terre humide prise autour des racines de plusieurs plants, avec des racines, dans un sac fermé, jamais au soleil.</li>
+        <li>Insectes : dans un petit flacon avec de l'alcool à 70 % ; chenilles et larves de préférence vivantes, avec des feuilles.</li>
+        <li>Gardez les échantillons au frais et à l'ombre, et livrez-les en moins de 48 heures.</li>
+        <li>Notez sur une fiche : culture, variété, lieu, date, surface touchée, pourcentage de plants atteints, traitements récents.</li>
+      </ul></div>
+    </div>
+    <div class="ab-two">
+      <div class="ab-box"><h3 class="ab-h">Prévenir plutôt que traiter</h3><ul class="ticks">
+        <li>Rotation : ne replantez pas la même famille au même endroit avant 3 ans (solanacées : tomate, piment, aubergine, pomme de terre ; cucurbitacées ; oignon et ail ; choux ; haricot et niébé).</li>
+        <li>Solarisation en saison chaude : sol humide couvert d'un plastique transparent bien fermé pendant 4 à 6 semaines, entre avril et juin. Elle réduit les nématodes, les champignons du sol et les mauvaises herbes.</li>
+        <li>Pépinière saine : terreau solarisé, semences saines, filet anti-insectes contre les aleurodes, élimination des plants malades.</li>
+        <li>Irrigation régulière, de préférence le matin et au pied des plants ; évitez l'eau stagnante et l'aspersion le soir.</li>
+        <li>Hygiène : arrachez et détruisez hors du champ les plants virosés et les fruits piqués (enfouissement profond) ; désherbez les bordures qui abritent les insectes vecteurs.</li>
+        <li>Variétés résistantes ou tolérantes chaque fois qu'elles existent (nématodes, TYLCV, fusariose).</li>
+      </ul></div>
+      <div class="ab-box"><h3 class="ab-h">Utiliser les pesticides sans danger</h3><ul class="ticks">
+        <li>Utilisez uniquement des produits homologués par le Comité sahélien des pesticides (CSP) pour la culture et le ravageur visés.</li>
+        <li>Respectez la dose et le délai avant récolte indiqués sur l'étiquette, surtout pour les légumes consommés frais.</li>
+        <li>Alternez les familles chimiques (modes d'action différents) pour éviter les résistances, fréquentes chez les aleurodes, Tuta, la teigne du chou et les acariens.</li>
+        <li>Portez gants, masque, lunettes et vêtements longs ; ne mangez pas, ne buvez pas et ne fumez pas pendant le traitement.</li>
+        <li>Traitez tôt le matin ou en fin de journée, sans vent, jamais en pleine chaleur ni sur des fleurs visitées par les abeilles.</li>
+        <li>Ne réutilisez jamais les emballages vides pour l'eau ou les aliments : rincez-les trois fois, percez-les et éliminez-les selon les consignes locales.</li>
+        <li>Stockez les produits dans leur emballage d'origine, fermés à clé, hors de portée des enfants.</li>
+      </ul></div>
+    </div>
+    <p class="small">Chaque fiche du guide complète ces règles : conditions favorables, moyens de lutte et, pour les principales maladies et ravageurs, un test simple à faire au champ.</p>
+  </section>
   <section id="about" hidden>
     <p><button class="btn ghost" id="aboutBack" type="button">← Retour</button></p>
     <div class="ab-intro">
@@ -275,6 +331,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
           <li><b>L'agent causal</b> : nom scientifique du champignon, de la bactérie, du virus ou du nématode.</li>
           <li><b>Les symptômes caractéristiques</b>, avec ceux que vous avez cochés mis en évidence.</li>
           <li><b>Les conditions favorables</b> : température, humidité, pratiques culturales.</li>
+          <li><b>Un test simple pour confirmer au champ</b> : couper une tige, secouer une fleur, regarder à la loupe…</li>
           <li><b>Les moyens de lutte</b> : prophylaxie, variétés résistantes, lutte biologique et familles de produits.</li>
         </ul>
       </div>
@@ -337,6 +394,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=36"></script>
+<script type="module" src="app.js?v=37"></script>
 </body>
 </html>
