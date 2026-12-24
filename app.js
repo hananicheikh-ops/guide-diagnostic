@@ -1,10 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=24";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=38";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=37";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=37";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=38";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=38";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", r: "Racines, tubercules et bulbes" };
@@ -508,7 +508,7 @@ $("navMeth").onclick = () => { show("meth"); window.scrollTo({ top: 0 }); };
 /* ---------- Administration ---------- */
 async function renderWarn() {
   let h = "";
-  if (!C.length) h = `<div class="warn"><b>Le contenu du guide n'est pas encore installé.</b><p style="margin:6px 0 10px">Cliquez une seule fois sur ce bouton pour l'enregistrer dans la base protégée.</p><button class="btn" type="button" id="install">Installer le contenu du guide</button> <span id="imsg" class="small"></span></div>`;
+  if (!C.length) h = `<div class="warn"><b>Le contenu du guide n'est pas encore installé.</b><p style="margin:6px 0 10px">Choisissez le fichier de contenu (contenu-guide.json) qui vous a été fourni : il sera enregistré dans la base protégée.</p><label class="btn" for="impF">Choisir le fichier…</label><input type="file" id="impF" accept=".json,application/json" class="sr"> <span id="imsg" class="small" role="status"></span></div>`;
   else {
     let seedOnline = false;
     try { const r = await fetch("seed.js", { method: "HEAD", cache: "no-store" }); seedOnline = r.ok; } catch (e) {}

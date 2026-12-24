@@ -5,7 +5,7 @@ service cloud.firestore {
     // Administrateur principal (le même e-mail que dans config.js).
     function isOwner() {
       return request.auth != null
-        && request.auth.token.email == "hanani.cheikh@iav.ac.ma"
+        && request.auth.token.email == "hananicheikh26@gmail.com"
         && request.auth.token.email_verified == true;
     }
     // Administrateurs : le principal, plus les e-mails ajoutés depuis le tableau de bord (collection "admins").
