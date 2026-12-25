@@ -176,6 +176,7 @@ const T = {
   "Terrain": "ميدانية",
   "Photo :": "صورة:",
   "iNaturalist (domaine public)": "iNaturalist (ملكية عامة)",
+  "I. K. Ihianle, SmartBerry, Nigeria (Zenodo)": "I. K. Ihianle، SmartBerry، نيجيريا (Zenodo)",
   "OLID I, Bangladesh (Zenodo)": "OLID I، بنغلاديش (Zenodo)",
   "S. Thite, K. Patil, Inde (Mendeley Data)": "S. Thite, K. Patil، الهند (Mendeley Data)",
   "TARI Tanzanie, projet EWA-BELT (Zenodo)": "TARI تنزانيا، مشروع EWA-BELT (Zenodo)",
