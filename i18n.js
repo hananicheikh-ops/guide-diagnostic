@@ -175,6 +175,10 @@ const T = {
   "Photos de symptômes": "صور الأعراض",
   "Terrain": "ميدانية",
   "Photo :": "صورة:",
+  "iNaturalist (domaine public)": "iNaturalist (ملكية عامة)",
+  "OLID I, Bangladesh (Zenodo)": "OLID I، بنغلاديش (Zenodo)",
+  "S. Thite, K. Patil, Inde (Mendeley Data)": "S. Thite, K. Patil، الهند (Mendeley Data)",
+  "TARI Tanzanie, projet EWA-BELT (Zenodo)": "TARI تنزانيا، مشروع EWA-BELT (Zenodo)",
   "Fermer": "إغلاق",
   // Observations
   "Les photos que vous avez envoyées et l'avis de l'expert. Pour en envoyer une nouvelle, choisissez une culture puis utilisez « Joindre une photo » sous le diagnostic.": "الصور التي أرسلتها ورأي الخبير. لإرسال صورة جديدة، اختر زراعة ثم استعمل «إرفاق صورة» أسفل التشخيص.",
@@ -266,6 +270,7 @@ const P = [
   [/^Une erreur est survenue\. Réessayez\. \(code : (.+)\)$/, "حدث خطأ. أعد المحاولة. (الرمز: $1)"],
   [/^L'envoi a échoué\. (.*)$/, (m, r) => "فشل الإرسال. " + (tr(r) ?? r)],
   [/^(.*), ([^,]*)usage pédagogique(.*)$/, "$1، $2للاستعمال التعليمي$3"],
+  [/^(.*), recadrée(.*)$/, "$1، صورة مقصوصة$2"],
   [/^(.+) :$/, (m, r) => T[r] ? T[r] + ":" : null],
 ];
 function tr(s) {
