@@ -12,6 +12,16 @@ export const SYN_AR = { tomate: "بندورة", pdt: "بطاطا", poivron: "ف�
 export const ORG_AR = { d: "التوزيع والظروف", i: "الآفات المشاهدة", f: "الأوراق", p: "النبات كاملا", t: "الساق والعنق", fr: "الثمار والقرون", e: "السنابل والعناقيد والحبوب", r: "الجذور والدرنات والأبصال" };
 
 const T = {
+  // Lutte chimique (administrateurs)
+  "Lutte chimique": "المكافحة الكيميائية",
+  "Visible par les administrateurs seulement": "مرئي للمسؤولين فقط",
+  "Matière active": "المادة الفعالة",
+  "Groupe": "المجموعة",
+  "Dose par hectare": "الجرعة في الهكتار",
+  "Délai avant récolte": "المهلة قبل الجني",
+  "Source": "المصدر",
+  "Doses en grammes de matière active, pas en quantité de produit commercial. Vérifiez toujours l'étiquette du produit et son homologation en cours avant de conseiller un traitement.": "الجرعات بالغرام من المادة الفعالة، وليست بكمية المنتج التجاري. تحقق دائما من ملصق المنتج ومن سريان ترخيصه قبل النصح بأي معالجة.",
+  "La partie « Lutte chimique » n'est pas accessible : publiez les nouvelles règles Firestore, puis rechargez la page.": "قسم «المكافحة الكيميائية» غير متاح: انشر قواعد Firestore الجديدة ثم أعد تحميل الصفحة.",
   // Méthode de terrain, saison, tests au champ
   "Regarder la parcelle de loin": "انظر إلى الحقل من بعيد",
   "Questionner le producteur": "استجوب المنتج",
@@ -292,7 +302,7 @@ function node(n) {
     return;
   }
   if (n.nodeType !== 1) return;
-  for (const a of ["placeholder", "aria-label", "alt", "title"]) {
+  for (const a of ["placeholder", "aria-label", "alt", "title", "data-l"]) {
     const v = n.getAttribute(a); if (v) { const r = tr(v.trim()); if (r && r !== v) n.setAttribute(a, r); }
   }
   if (SKIP.has(n.nodeName)) return;
@@ -309,5 +319,5 @@ export function startI18n() {
       else if (m.type === "attributes") node(m.target);
       else m.addedNodes.forEach(node);
     }
-  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "alt", "title"] });
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "alt", "title", "data-l"] });
 }

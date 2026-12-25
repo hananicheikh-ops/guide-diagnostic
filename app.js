@@ -1,10 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=42";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=43";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=42";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=42";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=43";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=43";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -23,6 +23,8 @@ startI18n();
 
 /* ---------- État ---------- */
 let S = {}, D = {}, C = [];
+// Lutte chimique (matières actives, doses) : document séparé "prive/lutte", que le serveur ne donne qu'aux administrateurs.
+let Q = null, qErr = "";
 // Noms français conservés en version arabe : les observations envoyées à l'administrateur restent en français.
 let FRN = { S: {}, D: {}, C: {} };
 let state = { view: "crops", crop: null, sel: [], tab: "attente", part: "toutes", authTab: "demande" };
@@ -177,7 +179,36 @@ async function loadContent() {
     for (const k in S) { const m = S[k][2]; if (m && typeof m === "object") S[k][2] = m.f ? leg(m) : Object.fromEntries(Object.entries(m).map(([c, p]) => [c, leg(p)])); }
     for (const k in D) if (Array.isArray(D[k].ph)) D[k].ph = D[k].ph.map(leg);
   }
+  await loadPrive();
   return true;
+}
+async function loadPrive() {
+  Q = null; qErr = "";
+  if (!isAdmin) return;
+  try { const s = await getDoc(doc(db, "prive", "lutte")); if (s.exists()) Q = s.data(); } catch (e) { qErr = e?.code || "erreur"; }
+}
+// Matières autorisées par le CSP pour cette culture ou cet usage : affichées en premier.
+const cspNo = r => (r.k || []).some(x => !(Q.csp?.[x] || []).includes(r.u || state.crop)) ? 1 : 0;
+// Autorisation CSP/CILSS de chaque matière d'une ligne, pour la culture affichée ou l'usage (stocks, criquets, semences).
+function cspHtml(r) {
+  if (!Q.csp || !r.k) return "";
+  const use = r.u || state.crop, U = AR ? { semences: "معالجة البذور", stocks: "الحبوب المخزنة", criquets: "الجراد", coton: "القطن" } : { semences: "semences", stocks: "grains stockés", criquets: "criquets", coton: "cotonnier" };
+  const nom = x => U[x] || C.find(c => c.id === x)?.n || x, mat = x => (AR && Q.ma?.[x]) || x;
+  const no = r.k.filter(x => !(Q.csp[x] || []).includes(use));
+  if (!no.length) return `<br><span class="csp ok">${AR ? "مرخص من CSP لهذا الاستعمال أو هذه الزراعة" : r.u ? "Autorisé par le CSP pour cet usage" : "Autorisé par le CSP sur cette culture"}</span>`;
+  return "<br>" + no.map(x => {
+    const w = r.k.length > 1 ? mat(x) + (AR ? ": " : " : ") : "", l = (Q.csp[x] || []).map(nom).join(AR ? "، " : ", ");
+    return `<span class="csp no">${esc(w + ((Q.fin?.[x] || []).includes(use) ? (AR ? "انتهى ترخيص CSP في نهاية 2026" : "autorisation CSP échue fin 2026") : (AR ? "غير مرخص من CSP على هذه الزراعة" : "non autorisé par le CSP sur cette culture")) + (l ? (AR ? ` (مرخص على: ${l})` : ` (autorisé sur : ${l})`) : ""))}</span>`;
+  }).join("<br>");
+}
+// Bloc réservé aux administrateurs dans une fiche : lignes valables pour la culture affichée (c absent : toutes).
+function lutteHtml(k) {
+  if (!isAdmin || !Q) return "";
+  const rows = (Q.D?.[k] || []).filter(r => !r.c || r.c.includes(state.crop)).sort((x, y) => cspNo(x) - cspNo(y)), nt = (AR && Q.NA?.[k]) || Q.N?.[k] || "";
+  if (!rows.length && !nt) return "";
+  const td = (l, v) => `<td data-l="${l}">${v ? esc(v) : "–"}</td>`;
+  const src = r => { const x = Q.src?.[r.s], n = (AR && x?.na) || x?.n || "–"; return /^https:/.test(x?.u || "") ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n); };
+  return `<div class="prive"><h5>Lutte chimique</h5><p class="small">Visible par les administrateurs seulement</p>${nt ? `<p>${esc(nt)}</p>` : ""}${rows.length ? `<table class="stack"><thead><tr><th>Matière active</th><th>Groupe</th><th>Dose par hectare</th><th>Délai avant récolte</th><th>Source</th></tr></thead><tbody>${rows.map(r => `<tr><td data-l="Matière active"><b>${esc((AR && r.ma) || r.m)}</b>${AR && r.ma ? ` <span class="small" dir="ltr">${esc(r.m)}</span>` : ""}${cspHtml(r)}${r.o ? `<br><span class="small">${esc((AR && r.oa) || r.o)}</span>` : ""}</td>${td("Groupe", r.g)}${td("Dose par hectare", (AR && r.da) || r.d)}${td("Délai avant récolte", (AR && r.ra) || r.r)}<td data-l="Source">${src(r)}</td></tr>`).join("")}</tbody></table><p class="small">Doses en grammes de matière active, pas en quantité de produit commercial. Vérifiez toujours l'étiquette du produit et son homologation en cours avant de conseiller un traitement.</p>` : ""}</div>`;
 }
 function openApp() {
   granted = true;
@@ -288,7 +319,7 @@ function card(k, m, pct, first) {
   const d = D[k];
   return `<details class="dz${first ? " top1" : ""}" data-k="${esc(k)}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
   <div class="body"><div class="gal" data-gal="${esc(k)}">${galHtml(k)}</div><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
-  ${d.v ? `<div class="verif"><h5>Vérifier au champ</h5><p>${esc(d.v)}</p></div>` : ""}<h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
+  ${d.v ? `<div class="verif"><h5>Vérifier au champ</h5><p>${esc(d.v)}</p></div>` : ""}<h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${lutteHtml(k)}${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
 }
 /* ---------- Galerie de photos de symptômes ---------- */
 let galCache = {};
@@ -515,6 +546,7 @@ async function renderWarn() {
     if (seedOnline) h = `<div class="warn"><b>Dernière étape de sécurité :</b> le contenu est installé. Supprimez maintenant le fichier <code>seed.js</code> de votre site : tant qu'il est en ligne, n'importe qui peut lire le contenu sans autorisation.</div>`;
     h += `<details class="upd"><summary>Mettre à jour le contenu du guide</summary><p class="small">Choisissez le fichier de contenu (.json) qui vous a été fourni. Il remplace le contenu actuel (${Object.keys(D).length} fiches, ${Object.keys(S).length} symptômes).</p><label class="btn ghost" for="impF">Choisir le fichier…</label><input type="file" id="impF" accept=".json,application/json" class="sr"> <span id="imsg" class="small" role="status"></span></details>`;
   }
+  if (C.length && qErr) h += `<div class="warn">La partie « Lutte chimique » n'est pas accessible : publiez les nouvelles règles Firestore, puis rechargez la page.</div>`;
   $("awarn").innerHTML = h;
   $("impF") && ($("impF").onchange = async e => {
     const f = e.target.files[0]; if (!f) return; $("imsg").textContent = "Mise à jour…";
@@ -525,7 +557,9 @@ async function renderWarn() {
       const nested = v => Array.isArray(v) ? v.some(x => Array.isArray(x) || nested(x)) : v && typeof v === "object" ? Object.values(v).some(nested) : false;
       if (Array.isArray(n.C) && [n.S, n.D].some(o => Object.values(o).some(x => Array.isArray(x) ? x.some(Array.isArray) : nested(x)))) throw new Error("format");
       await setDoc(doc(db, "guide", "contenu"), n.A ? { S: n.S, D: n.D, C: n.C, A: n.A } : { S: n.S, D: n.D, C: n.C });
-      await loadContent(); renderCrops(); await renderWarn(); $("imsg").textContent = `Contenu mis à jour : ${Object.keys(D).length} fiches, ${Object.keys(S).length} symptômes.`;
+      let pErr = "";
+      if (n.Q) try { await setDoc(doc(db, "prive", "lutte"), n.Q); } catch (e) { pErr = " La partie « Lutte chimique » n'a pas été enregistrée : publiez d'abord les nouvelles règles Firestore, puis réimportez ce fichier."; }
+      await loadContent(); renderCrops(); await renderWarn(); $("imsg").textContent = `Contenu mis à jour : ${Object.keys(D).length} fiches, ${Object.keys(S).length} symptômes.` + pErr;
     } catch (err) { $("imsg").textContent = err?.code ? msgErr(err) : "Fichier invalide : ce n'est pas un fichier de contenu du guide."; }
     e.target.value = "";
   });
@@ -533,7 +567,7 @@ async function renderWarn() {
     const b = $("install"); b.disabled = true; $("imsg").textContent = "Installation…";
     try {
       const { CONTENU } = await import("./seed.js");
-      await setDoc(doc(db, "guide", "contenu"), CONTENU);
+      await setDoc(doc(db, "guide", "contenu"), { S: CONTENU.S, D: CONTENU.D, C: CONTENU.C, A: CONTENU.A });
       await loadContent(); $("imsg").textContent = ""; renderWarn(); renderCrops();
     } catch (e) { b.disabled = false; $("imsg").textContent = e?.code ? msgErr(e) : "Fichier seed.js introuvable : remettez-le sur le site le temps de l'installation."; }
   });
@@ -705,7 +739,7 @@ if (!configured) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); auth.languageCode = AR ? "ar" : "fr"; db = getFirestore(app);
   onAuthStateChanged(auth, async u => {
-    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; reqs = []; acces = {}; galCache = {};
+    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; Q = null; reqs = []; acces = {}; galCache = {};
     if (!u) { state.view = "crops"; return landing(); }
     gate("<p>Vérification de votre accès…</p>");
     const em = (u.email || "").toLowerCase();

@@ -65,5 +65,10 @@ service cloud.firestore {
       allow read: if isAdmin() || approved();
       allow write: if isAdmin();
     }
+
+    // Lutte chimique (matières actives et doses) : lue et écrite uniquement par les administrateurs.
+    match /prive/{doc} {
+      allow read, write: if isAdmin();
+    }
   }
 }
