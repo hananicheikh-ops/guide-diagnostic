@@ -1,10 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=40";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=41";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=40";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=40";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=41";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=41";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -733,3 +733,9 @@ if (!configured) {
     unsubs.push(onSnapshot(doc(db, "demandes", u.uid), s => { r = s.exists() ? s.data() : null; rL = true; upd(); }, () => { rL = true; r = null; upd(); }));
   });
 }
+
+// Planches larges (échelles, comparaisons) : affichées en entier, sur toute la largeur
+document.addEventListener("load", e => {
+  const i = e.target;
+  if (i.tagName === "IMG" && i.parentElement?.classList.contains("gph") && i.naturalWidth > 1.6 * i.naturalHeight) i.parentElement.classList.add("wide");
+}, true);
