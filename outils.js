@@ -1,7 +1,8 @@
 // Outils du tableau de bord (administrateurs) : fertigation et irrigation, phytosanitaires.
-import { calcule, verifie, stades, cycle, isoJ, BORNES } from "./ferti.js?v=46";
+import { calcule, verifie, stades, cycle, isoJ, BORNES } from "./ferti.js?v=47";
+import { programme, creneaux } from "./prog.js?v=47";
 const $ = i => document.getElementById(i);
-let X, esc, AR, t, cur = null, res = null, L = {}, chargees = false, phy = { c: "", f: "", d: "" };
+let X, esc, AR, t, cur = null, res = null, L = {}, chargees = false, phy = { c: "", f: "", d: "", dp: "", cy: "", pl: "", vue: "" };
 const nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
 const u = v => `<bdi dir="ltr">${v}</bdi>`;
 const nom = o => esc((AR && o.na) || o.n);
@@ -16,11 +17,11 @@ export function initOutils(ctx) {
   X = ctx; ({ esc, AR } = ctx); t = (f, a) => AR ? a : f;
   const b = $("outils"), Q = X.Q();
   if (!Q?.G || !Q?.V) { b.innerHTML = Q ? `<p class="small">${t("Les outils Fertigation et Phytosanitaires apparaîtront ici après l'import du nouveau fichier contenu-guide.json.", "ستظهر أداتا الري التسميدي والمكافحة هنا بعد استيراد ملف contenu-guide.json الجديد.")}</p>` : ""; return; }
-  b.innerHTML = `<button type="button" class="outb" data-o="ferti" aria-expanded="false"><b>${t("Fertigation et irrigation", "الري والتسميد")}</b><span>${t("Vos parcelles, l'eau et les engrais de chaque jour", "حقولك، الماء والأسمدة لكل يوم")}</span></button><button type="button" class="outb" data-o="phyto" aria-expanded="false"><b>${t("Phytosanitaires", "المكافحة")}</b><span>${t("Prévention, traitement, heure et température", "الوقاية، العلاج، الساعة والحرارة")}</span></button>`;
+  b.innerHTML = `<button type="button" class="outb" data-o="ferti" aria-expanded="false"><b>${t("Fertigation et irrigation", "الري والتسميد")}</b><span>${t("Vos parcelles, l'eau et les engrais de chaque jour", "حقولك، الماء والأسمدة لكل يوم")}</span></button><button type="button" class="outb" data-o="phyto" aria-expanded="false"><b>${t("Phytosanitaires", "المكافحة")}</b><span>${t("Programme du cycle, prévention, traitement, heure", "برنامج الدورة، الوقاية، العلاج، الساعة")}</span></button>`;
   b.onclick = e => { const o = e.target.closest("[data-o]"); if (o) ouvre(o.dataset.o === b.dataset.a ? "" : o.dataset.o); };
   if (b.dataset.a) ouvre(b.dataset.a, true);
 }
-export function fermeOutils() { const b = $("outils"); if (b) { b.dataset.a = ""; b.innerHTML = ""; $("outil").innerHTML = ""; $("outil").hidden = true; } cur = res = null; L = {}; chargees = false; phy = { c: "", f: "", d: "" }; }
+export function fermeOutils() { const b = $("outils"); if (b) { b.dataset.a = ""; b.innerHTML = ""; $("outil").innerHTML = ""; $("outil").hidden = true; } cur = res = null; L = {}; chargees = false; phy = { c: "", f: "", d: "", dp: "", cy: "", pl: "", vue: "" }; }
 async function ouvre(o, garde) {
   const b = $("outils"); b.dataset.a = o; b.querySelectorAll("[data-o]").forEach(x => { x.classList.toggle("on", x.dataset.o === o); x.setAttribute("aria-expanded", x.dataset.o === o); });
   $("outil").hidden = !o; if (garde && $("outil").innerHTML) return;
@@ -158,29 +159,26 @@ function csv() {
 }
 
 /* ---------- Phytosanitaires ---------- */
-// Température estimée à une heure donnée, entre la moyenne de nuit (6 h 30) et celle du jour (15 h) du mois.
-export const tempH = (n, x, h) => h <= 15 ? n + (x - n) * Math.sin(Math.PI / 2 * Math.max(0, h - 6.5) / 8.5) : x - (x - n) * Math.sin(Math.PI / 2 * (h - 15) / 15.5);
-export function creneaux(z, m, T) { // [fin du créneau du matin, début du créneau du soir] ; null : aucun moment sous T
-  let a = null, b = null; for (let h = 7; h <= 10.01; h += .5) if (tempH(z.tn[m], z.tx[m], h) < T) a = h; else break;
-  for (let h = 19; h >= 16.99; h -= .5) if (tempH(z.tn[m], z.tx[m], h) < T) b = h; else break; return [a, b];
-}
 const hh = h => u(`${Math.floor(h)} h${h % 1 ? " 30" : ""}`);
 function moment(z, m, T, soir) {
   const [a, b] = creneaux(z, m, T), mt = a == null || a <= 7 ? null : `${t("de", "من")} ${hh(7)} ${t("à", "إلى")} ${hh(a)}`, sr = b == null ? null : `${t("après", "بعد")} ${hh(b)}`;
   if (soir) return sr || t(`il fait encore plus de ${T} °C à 19 h en moyenne ; attendez que la température descende, thermomètre en main`, `تبقى الحرارة فوق ${T} درجة في الساعة 19 في المتوسط؛ انتظر انخفاضها واستعمل ميزان حرارة`);
   return [mt, sr].filter(Boolean).join(t(" ou ", " أو ")) || t(`aucun créneau sûr en moyenne ; traitez seulement quand il fait moins de ${T} °C`, `لا وقت آمن في المتوسط؛ عالج فقط عندما تقل الحرارة عن ${T} درجة`);
 }
+const onglets = () => `<div class="outh"><h3>${t("Phytosanitaires", "المكافحة")}</h3></div><div class="ong">${[["", t("Par maladie ou ravageur", "حسب المرض أو الآفة")], ["cycle", t("Programme du cycle", "برنامج الدورة")]].map(([v, x]) => `<button type="button" class="btn sm${phy.vue === v ? "" : " ghost"}" data-v="${v}" aria-pressed="${phy.vue === v}">${x}</button>`).join("")}</div>`;
+const lieOnglets = () => $("outil").querySelectorAll("[data-v]").forEach(b => b.onclick = async () => { phy.vue = b.dataset.v; if (phy.vue) await charge(); phyto(); });
 function phyto() {
+  if (phy.vue === "cycle") return prog();
   const C = X.C(), D = X.D(), Q = X.Q(), V = Q.V, z = phy.z || "rosso", ms = [...Array(12).keys()], m = phy.m ?? new Date().getMonth(), c = crop(phy.c);
   const mois = i => new Date(2024, i, 15).toLocaleDateString(AR ? "ar-MR-u-nu-latn" : "fr-FR", { month: "long" }), G = X.TYPES;
   const fs = c ? c.d.filter(k => D[k] && D[k].t !== "P") : [];
-  $("outil").innerHTML = `<div class="outh"><h3>${t("Phytosanitaires", "المكافحة")}</h3></div><div class="fg">
+  $("outil").innerHTML = `${onglets()}<div class="fg">
   <label class="fc"><span>${t("Culture", "الزراعة")}</span><select id="yC"><option value="">${t("Choisir…", "اختر…")}</option>${C.map(x => `<option value="${esc(x.id)}"${x.id === phy.c ? " selected" : ""}>${esc(x.n)}</option>`).join("")}</select></label>
   <label class="fc"><span>${t("Ce que vous cherchez", "ما تبحث عنه")}</span><select id="yF"${c ? "" : " disabled"}><option value="">${t("Programme préventif", "برنامج الوقاية")}</option>${["F", "B", "V", "N", "R", "A"].map(g => { const l = fs.filter(k => D[k].t === g); return l.length ? `<optgroup label="${esc(G[g])}">${l.map(k => `<option value="${esc(k)}"${k === phy.f ? " selected" : ""}>${esc(D[k].n)}</option>`).join("")}</optgroup>` : ""; }).join("")}</select></label>
   <label class="fc"><span>${t("Zone", "المنطقة")}</span><select id="yZ">${Q.E.z.map(x => `<option value="${esc(x.id)}"${x.id === z ? " selected" : ""}>${nom(x)}</option>`).join("")}</select></label>
   <label class="fc"><span>${t("Mois", "الشهر")}</span><select id="yM">${ms.map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></label></div>
   ${quand(zone(z), m, mois(m))}<div id="yR">${!c ? `<p>${t("Choisissez une culture pour voir les traitements.", "اختر زراعة لرؤية المعالجات.")}</p>` : phy.f ? traite(c, phy.f, zone(z), m) : previent(c, fs)}</div>`;
-  $("yC").onchange = e => { phy.c = e.target.value; phy.f = ""; phyto(); }; $("yF").onchange = e => { phy.f = e.target.value; phyto(); };
+  lieOnglets(); $("yC").onchange = e => { phy.c = e.target.value; phy.f = phy.cy = phy.pl = ""; phyto(); }; $("yF").onchange = e => { phy.f = e.target.value; phyto(); };
   $("yZ").onchange = e => { phy.z = e.target.value; phyto(); }; $("yM").onchange = e => { phy.m = +e.target.value; phyto(); };
   $("yR").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { phy.f = b.dataset.f; phyto(); $("outil").scrollIntoView({ block: "start" }); });
   if ($("yD")) $("yD").onchange = e => { phy.d = e.target.value; $("yDr").innerHTML = recolte(); };
@@ -222,4 +220,79 @@ function traite(c, k, z, m) {
 function recolte() {
   const d = phy.d || auj(), r = lignes(phy.f, phy.c).filter(x => /^\d+/.test(x.r || ""));
   return `<ul>${r.map(x => { const n = parseInt(x.r, 10); return `<li>${esc((AR && x.ma) || x.m)}${t(" : ", ": ")}<b>${jourA(isoJ(d, n))}</b> <span class="small">(${esc((AR && x.ra) || x.r)})</span></li>`; }).join("")}</ul>`;
+}
+
+/* ---------- Programme phytosanitaire du cycle ---------- */
+let prg = null;
+const entre = (a, b) => `${a} ${AR ? "←" : "→"} ${b}`;
+const jm = iso => jourA(iso, { day: "numeric", month: "short" }), mat = r => esc((AR && r.ma) || r.m), noms = ks => ks.map(k => esc(X.D()[k].n)).join(t(", ", "، "));
+const NS = (k, c) => ({ p: X.Q().P.c[c].np ? t("Pépinière", "المشتل") : t("Plantation et levée", "الغرس والإنبات"), v: t("Croissance", "النمو"),
+  f: { fl: t("Floraison et premiers fruits", "الإزهار وأول الثمار"), tu: t("Formation des tubercules", "تكوّن الدرنات"), bu: t("Formation du bulbe", "تكوّن البصلة"), po: t("Formation de la pomme", "تكوّن الرأس"), ra: t("Grossissement de la racine", "تضخم الجذر"), go: t("Floraison et gousses", "الإزهار والقرون"), ep: t("Montaison, épiaison et floraison", "الاستطالة والإسبال والإزهار") }[X.Q().P.c[c].f],
+  r: X.Q().P.c[c].h ? t("Récolte, première moitié", "الجني، النصف الأول") : t("Maturation", "النضج"), e: t("Récolte, seconde moitié", "الجني، النصف الثاني") })[k];
+const GESTES = k => ({ p: t("Semences ou plants sains, filet anti-insectes, arrosage sans excès, plants malades éliminés.", "بذور أو شتلات سليمة، شبك مانع للحشرات، سقي دون إفراط، والتخلص من النباتات المريضة."), v: t("Désherbez la parcelle et ses bords, posez des pièges jaunes, enlevez les premiers plants atteints, évitez l'excès d'azote.", "أزل الأعشاب من الحقل وحوافه، ضع مصائد صفراء، اقلع أول النباتات المصابة، وتجنب الإفراط في الآزوت."), g: t("Arrosez régulièrement sans excès, évitez l'azote tardif et observez aussi la base des plantes et la partie à récolter.", "اسق بانتظام دون إفراط، تجنب الآزوت المتأخر، وراقب أيضا قاعدة النباتات والجزء الذي يجنى."), f: t("Protégez les abeilles : pas d'insecticide sur les fleurs ouvertes en journée. Observez aussi les fleurs et les jeunes organes.", "احم النحل: لا مبيد حشري على الأزهار المفتوحة نهارا. راقب أيضا الأزهار والأعضاء الفتية."), r: t("Vérifiez le délai avant récolte à chaque traitement. Enlevez les organes malades ou piqués et sortez-les de la parcelle.", "تحقق من المهلة قبل الجني عند كل معاملة. أزل الأعضاء المريضة أو المثقوبة وأخرجها من الحقل."), e: t("Traitez le moins possible. Dès la dernière récolte, arrachez et détruisez les restes de culture.", "عالج أقل ما يمكن. بعد آخر جني مباشرة، اقلع بقايا الزراعة وأتلفها.") })[k];
+const UN = u => ({ pl: t("% de plantes attaquées", "% من النباتات مصابة"), fe: t("% de feuilles attaquées", "% من الأوراق مصابة"), fr: t("% de fruits attaqués", "% من الثمار مصابة") })[u];
+const seuil = l => l.seuil ? l.seuil.n ? esc((AR && l.seuil.na) || l.seuil.n) : `${AR ? u(l.seuil.v.replace(" à ", " – ")) : l.seuil.v} ${UN(l.seuil.u)}` : l.t === "R" || l.t === "N" ? t("dès les premiers foyers", "عند ظهور أول البؤر") : t("dès les premiers symptômes", "عند ظهور أول الأعراض");
+const RQ = q => [t("nul", "منعدم"), t("faible", "ضعيف"), t("moyen", "متوسط"), t("élevé", "مرتفع")][q];
+const auto = ok => ok ? `<span class="csp ok">${t("autorisé CSP", "مرخص من CSP")}</span>` : `<span class="csp no">${t("à confirmer (autorisation CSP absente ou échue)", "يجب التأكد (ترخيص CSP غائب أو منتهي)")}</span>`;
+const delai = r => r.r ? t(`${esc(r.r)} avant récolte`, `${esc(r.ra || r.r)} قبل الجني`) : r.u ? "" : t("délai avant récolte : voir l'étiquette", "المهلة قبل الجني: انظر الملصق");
+const COND = e => ({ sem: t("Avant le semis ou la plantation. Un seul produit.", "قبل البذر أو الغرس. منتج واحد فقط."), sol: t("Seulement si la parcelle a déjà eu ce problème.", "فقط إذا سبق أن ظهرت هذه المشكلة في الحقل."), prev: t("Seulement si le temps est favorable à la maladie ou si un foyer est proche.", "فقط إذا كان الطقس ملائما للمرض أو كانت هناك بؤرة قريبة."), cle: t("Seulement si des taches sont visibles ou si le temps est humide. Un seul produit.", "فقط إذا ظهرت بقع أو كان الطقس رطبا. منتج واحد فقط."), stock: t("Grains bien secs, à la mise en stock. Un seul produit.", "حبوب جافة جيدا، عند التخزين. منتج واحد فقط.") })[e.t];
+const TYP = e => ({ sem: t("Semences", "البذور"), sol: t("Sol", "التربة"), prev: t("Préventif", "وقائي"), cle: t("Moment clé", "وقت حاسم"), stock: t("Stockage", "التخزين") })[e.t];
+const heure = (e, z) => { if (!["prev", "cle"].includes(e.t)) return ""; const ks = e.p[0].r.k || [], V = X.Q().V; return moment(z, +e.d.slice(5, 7) - 1, Math.min(V.T, ...ks.map(k => V.k[k]?.t || 99)), ks.some(k => V.k[k]?.h === "s")); };
+const cycleDefaut = (c, z) => { const Q = X.Q(), e = Q.E.c[c], S = (e.S || []).find(x => x.z === z.s); return S ? Math.round((S.c[0] + S.c[1]) / 2) - Q.P.c[c].np : cycle(e, Q.G.c[c]) || ""; };
+const stade = (R, e) => { const x = R.ph.find(x => e.j >= x.a && e.j <= x.b); return x ? NS(x.k, phy.c) : t("Après la récolte", "بعد الجني"); };
+function prog() {
+  const C = X.C(), Q = X.Q(), P = Q.P, zi = phy.z || "rosso", z = zone(zi), c = crop(phy.c);
+  if (!P) { $("outil").innerHTML = `${onglets()}<p class="al o">${t("Le programme du cycle apparaîtra ici après l'import du nouveau fichier contenu-guide.json.", "سيظهر برنامج الدورة هنا بعد استيراد ملف contenu-guide.json الجديد.")}</p>`; return lieOnglets(); }
+  phy.dp ||= auj(); if (c && phy.cy === "") phy.cy = cycleDefaut(c.id, z);
+  const pc = c && P.c[c.id], pls = Object.entries(L).filter(([, p]) => p.c && crop(p.c)), S = c && (Q.E.c[c.id].S || []).find(x => x.z === z.s), ref = c && cycle(Q.E.c[c.id], Q.G.c[c.id]);
+  const ld = !c || !pc.np && !["pdt", "ail", "patate", "fraise"].includes(c.id) ? t("Date de semis", "تاريخ البذر") : pc.np ? t("Date de repiquage", "تاريخ الشتل") : t("Date de plantation", "تاريخ الغرس");
+  const rep = [S && t(`calendrier local : ${S.c[0]} à ${S.c[1]} jours${pc.np ? ", pépinière comprise" : ""}`, `التقويم المحلي: ${S.c[0]} إلى ${S.c[1]} يوما${pc.np ? " مع المشتل" : ""}`), ref && t(`FAO : ${ref} jours`, `الفاو: ${ref} يوما`)].filter(Boolean).join(t(" ; ", "؛ "));
+  $("outil").innerHTML = `${onglets()}<div class="fg">
+  ${pls.length ? `<label class="fc"><span>${t("Parcelle enregistrée", "حقل محفوظ")}</span><select id="gP"><option value="">${t("Aucune", "لا شيء")}</option>${pls.map(([k, p]) => `<option value="${esc(k)}"${k === phy.pl ? " selected" : ""}>${esc(p.n || crop(p.c).n)}</option>`).join("")}</select></label>` : ""}
+  <label class="fc"><span>${t("Culture", "الزراعة")}</span><select id="gC"><option value="">${t("Choisir…", "اختر…")}</option>${C.map(x => `<option value="${esc(x.id)}"${x.id === phy.c ? " selected" : ""}>${esc(x.n)}</option>`).join("")}</select></label>
+  <label class="fc"><span>${t("Zone", "المنطقة")}</span><select id="gZ">${Q.E.z.map(x => `<option value="${esc(x.id)}"${x.id === zi ? " selected" : ""}>${nom(x)}</option>`).join("")}</select></label>
+  <label class="fc"><span>${ld}</span><input type="date" id="gD" value="${esc(phy.dp)}"></label>
+  <label class="fc"><span>${pc?.np ? t("Durée après repiquage (jours)", "المدة بعد الشتل (أيام)") : t("Durée du cycle (jours)", "مدة الدورة (أيام)")}</span><input id="gY" inputmode="numeric" value="${esc(phy.cy)}">${rep ? `<small>${rep}</small>` : ""}</label></div><div id="gR"></div>`;
+  lieOnglets();
+  const re = () => prog();
+  $("gC").onchange = e => { phy.c = e.target.value; phy.cy = phy.pl = phy.f = ""; re(); };
+  $("gZ").onchange = e => { phy.z = e.target.value; if (!phy.pl) phy.cy = ""; re(); };
+  $("gD").onchange = e => { phy.dp = e.target.value; rendProg(); }; $("gY").onchange = e => { phy.cy = e.target.value.trim(); rendProg(); };
+  if ($("gP")) $("gP").onchange = e => { const p = L[phy.pl = e.target.value]; if (p) { phy.c = p.c; phy.z = p.z; phy.dp = p.d || auj(); phy.cy = p.cy || cycleDefaut(p.c, zone(p.z)); phy.f = ""; } re(); };
+  rendProg();
+}
+function rendProg() {
+  prg = null; const Q = X.Q(), c = crop(phy.c), z = zone(phy.z || "rosso"), o = $("gR"), ref = c && cycle(Q.E.c[c.id], Q.G.c[c.id]) || 150, cy = /^\d+$/.test(phy.cy) ? +phy.cy : 0;
+  if (!c) return o.innerHTML = `<p>${t("Choisissez une culture : le programme donne la date de chaque traitement, du semis au stockage.", "اختر زراعة: يعطي البرنامج تاريخ كل معاملة، من البذر إلى التخزين.")}</p>`;
+  const a = Math.ceil(.4 * ref), b = 2 * ref, an = +phy.dp.slice(0, 4);
+  if (!/^\d{4}-\d\d-\d\d$/.test(phy.dp) || an < 2020 || an > 2100) return o.innerHTML = `<p class="al r">${t("Indiquez une date valable.", "أدخل تاريخا صحيحا.")}</p>`;
+  if (cy < a || cy > b) return o.innerHTML = `<p class="al r">${t(`Indiquez la durée du cycle, entre ${a} et ${b} jours.`, `أدخل مدة الدورة، بين ${a} و ${b} يوما.`)}</p>`;
+  const R = prg = programme(Q, X.D(), c, z, phy.dp, cy), P = Q.P, pc = P.c[c.id], auj0 = auj(), sr = P.s[pc.s] || Q.src[pc.s];
+  const pr = p => `<b>${mat(p.r)}</b>${p.r.g ? ` <span class="small">(${esc(p.r.g)})</span>` : ""}<br>${esc((AR && p.r.da) || p.r.d || "")}${delai(p.r) ? ` · ${delai(p.r)}` : ""}<br>${auto(p.ok)}`;
+  const cal = R.ev.map(e => [`<b>${jourA(e.d)}</b><br><span class="small">${stade(R, e)}</span>`, `<b>${TYP(e)}</b>`, e.p.map(pr).join(`<div class="ou">${t("ou", "أو")}</div>`) + (e.no && e.mx ? `<br><span class="small">${t(`application ${e.no}, maximum ${e.mx}`, `المعاملة ${e.no}، الحد الأقصى ${e.mx}`)}</span>` : ""), noms([...new Set(e.fs || e.p.flatMap(p => p.fs))]), COND(e) + (heure(e, z) ? `<br><b>${t("Heure :", "الساعة:")}</b> ${heure(e, z)}` : "")]);
+  const LB = [t("Date", "التاريخ"), t("Type", "النوع"), t("Produit et dose", "المنتج والجرعة"), t("Contre", "ضد"), t("Condition et heure", "الشرط والساعة")], LS = [t("Problème", "المشكلة"), t("Période à risque", "فترة الخطر"), t("Traiter à partir de", "عالج ابتداء من"), t("Produits, dans l'ordre", "المنتجات بالترتيب")];
+  const lab = (h, r) => table(h, r, "stack prg");
+  const prods = l => l.p.length ? `<ol class="pro">${l.p.map(p => `<li><b>${mat(p.r)}</b>${p.r.g ? ` <span class="small">(${esc(p.r.g)})</span>` : ""}${t(", ", "، ")}${esc((AR && p.r.da) || p.r.d || "")} · ${delai(p.r)}<br>${p.lim < l.b ? `${t("dernier jour :", "آخر يوم:")} <b>${jm(isoJ(phy.dp, p.lim))}</b> · ` : ""}${auto(p.ok)}</li>`).join("")}</ol>${l.cal ? `<p class="small">${t("Les produits du calendrier comptent aussi contre ce problème.", "منتجات الجدول تفيد أيضا ضد هذه المشكلة.")}</p>` : ""}` : l.tard ? t("Trop près de la récolte pour traiter : enlevez les parties atteintes.", "الجني قريب جدا للمعالجة: أزل الأجزاء المصابة.") : l.cal || l.sol ? t("Voir le calendrier ci-dessus.", "انظر الجدول أعلاه.") : t("Pas de traitement pendant ce stade : seule la semence traitée protège.", "لا معالجة في هذا الطور: البذور المعالجة وحدها تحمي.");
+  const vu = R.ph.findIndex(x => x.da <= auj0 && x.db >= auj0);
+  o.innerHTML = `<section class="bloc quand"><h4>${esc(c.n)} · ${nom(z)}</h4><ul class="frise">${R.ph.map((x, i) => `<li${i === vu ? ' class="ici"' : ""}><b>${NS(x.k, c.id)}</b><br>${entre(jm(x.da), jm(x.db))}</li>`).join("")}</ul>
+  <p>${pc.h ? t("Première récolte prévue :", "أول جني متوقع:") : t("Récolte prévue :", "الجني المتوقع:")} <b>${jourA(R.dr)}</b>. ${t("Les délais avant récolte sont calculés avec cette date : si vous récoltez plus tôt, réduisez la durée du cycle.", "تحسب المهل قبل الجني بهذا التاريخ: إذا كان الجني أبكر، فقلص مدة الدورة.")}</p></section>
+  <p class="al o"><b>${t("Ce ne sont pas des traitements obligatoires.", "هذه ليست معاملات إجبارية.")}</b> ${t("Observez la parcelle chaque semaine. Sautez une date si le temps est défavorable à la maladie et si la culture est saine. Aucun insecticide n'est prévu d'avance : il s'emploie seulement quand le seuil est atteint.", "راقب الحقل كل أسبوع. تجاوز الموعد إذا كان الطقس غير ملائم للمرض والزراعة سليمة. لا يبرمج أي مبيد حشري مسبقا: يستعمل فقط عند بلوغ العتبة.")}</p>
+  <section class="bloc"><h4>${t("Calendrier des traitements", "جدول المعاملات")}</h4>${cal.length ? lab(LB, cal) + `<p><button type="button" class="btn sm" id="gCsv">${t("Télécharger pour Excel (CSV)", "تنزيل لبرنامج Excel (CSV)")}</button></p>` : `<p>${t("Aucun traitement à date fixe pour cette période : suivez les seuils de chaque stade ci-dessous.", "لا معاملة بتاريخ محدد في هذه الفترة: اتبع عتبات كل طور أدناه.")}</p>`}
+  ${R.manque.length ? `<p class="small">${t("Il n'y a plus de produit préventif possible (nombre maximal ou délai avant récolte atteint) contre :", "لم يعد هناك منتج وقائي ممكن (بلوغ العدد الأقصى أو المهلة قبل الجني) ضد:")} ${R.manque.map(m => `${esc(X.D()[m.k].n)} (${t("à partir du", "ابتداء من")} ${jm(m.d)})`).join(t(", ", "، "))}. ${t("Observez alors deux fois par semaine et traitez dès les premiers symptômes, avec les produits du stade.", "راقب عندها مرتين في الأسبوع وعالج عند أول الأعراض بمنتجات الطور.")}</p>` : ""}</section>
+  <h4>${t("Stade par stade : traiter seulement si le seuil est atteint", "طورا بطور: عالج فقط عند بلوغ العتبة")}</h4>
+  ${R.ph.map((x, i) => `<details class="bloc"${i === Math.max(0, vu) ? " open" : ""}><summary>${NS(x.k, c.id)} · ${entre(jm(x.da), jm(x.db))} <span class="small">(${t(`${x.l.length} à surveiller`, `${x.l.length} للمراقبة`)})</span></summary><p>${GESTES(!pc.h && x.k === "r" ? "e" : x.k === "f" && !["fl", "go", "ep"].includes(pc.f) ? "g" : x.k)}</p>
+  ${x.l.length ? lab(LS, x.l.map(l => [`<b>${esc(X.D()[l.k].n)}</b><br><span class="rq q${l.rq}">${t("risque", "خطر")} ${RQ(l.rq)}</span>`, entre(jm(l.da), jm(l.db)), seuil(l), prods(l)])) : `<p>${t("Rien à surveiller en particulier à ces dates.", "لا شيء خاص للمراقبة في هذه التواريخ.")}</p>`}
+  ${x.hors.length ? `<p class="small">${t("Hors saison à ces dates :", "خارج الموسم في هذه التواريخ:")} ${noms(x.hors)}.</p>` : ""}</details>`).join("")}
+  <section class="bloc"><h4>${t("Règles à respecter", "قواعد يجب احترامها")}</h4><ul><li>${t("Le nombre maximal d'applications d'un produit compte pour tout le cycle, toutes maladies confondues : notez chaque traitement.", "العدد الأقصى لمعاملات المنتج يحسب لكل الدورة ولكل الأمراض معا: سجل كل معاملة.")}</li><li>${t("Suivez l'ordre des produits : il change de groupe FRAC ou IRAC à chaque fois, pour éviter les résistances.", "اتبع ترتيب المنتجات: يتغير فيه مجموع FRAC أو IRAC كلما أمكن لتجنب المقاومة.")}</li><li>${t("Ne mélangez pas deux produits sans l'accord de l'étiquette.", "لا تخلط منتجين دون موافقة الملصق.")}</li><li>${t("Après plus de 20 mm de pluie, un produit de contact est à renouveler, sans dépasser le maximum.", "بعد أكثر من 20 مم من المطر يجدد المنتج الملامس دون تجاوز الحد الأقصى.")}</li></ul>
+  ${R.sans.length ? `<p><b>${t("Sans traitement utile, prévention seulement :", "دون معالجة مفيدة، الوقاية فقط:")}</b> ${noms(R.sans)}.</p>` : ""}
+  <p class="small">${sr ? `${t("Stades sensibles :", "الأطوار الحساسة:")} ${/^https:/.test(sr.u || "") ? `<a href="${esc(sr.u)}" target="_blank" rel="noopener">${nom(sr)}</a>` : nom(sr)}${pc.b ? t(" (culture voisine)", " (زراعة قريبة)") : ""}. ` : t("Stades sensibles : fiches du guide. ", "الأطوار الحساسة: بطاقات الدليل. ")}${t("Mois à risque : COLEAD (Mauritanie, Sénégal, pays sahéliens), FAO (vallée du fleuve) et fiches du guide. Seuils : COLEAD et FAO ; ils sont indicatifs et à vérifier localement. Les intervalles de 10 et 14 jours entre deux préventifs et les durées des stades sont des choix de ce programme. L'étiquette et l'homologation passent toujours avant.", "أشهر الخطر: COLEAD (موريتانيا، السنغال، بلدان الساحل)، الفاو (وادي النهر) وبطاقات الدليل. العتبات: COLEAD والفاو؛ وهي إرشادية ويجب التحقق منها محليا. الفواصل 10 و14 يوما بين معاملتين وقائيتين ومدد الأطوار اختيارات هذا البرنامج. الملصق والترخيص لهما الأولوية دائما.")}</p></section>`;
+  if ($("gCsv")) $("gCsv").onclick = () => csvProg(c, z);
+}
+function csvProg(c, z) {
+  const d = document.createElement("div"), tx = h => { d.innerHTML = h; return d.textContent.replace(/\s+/g, " ").trim(); }, q = s => `"${String(s).replace(/"/g, '""')}"`, R = prg;
+  const ls = [[t("Date", "التاريخ"), t("Stade", "الطور"), t("Type", "النوع"), t("Contre", "ضد"), t("Produit", "المنتج"), t("Groupe", "المجموعة"), t("Dose", "الجرعة"), t("Délai avant récolte", "المهلة قبل الجني"), t("Autorisation CSP", "ترخيص CSP"), t("Condition", "الشرط"), t("Heure", "الساعة"), t("Fait le", "أنجز في")].map(q).join(";")];
+  const ajoute = (da, st, ty, fs, p, co, h) => ls.push([da, st, ty, fs, (AR && p.r.ma) || p.r.m, p.r.g || "", (AR && p.r.da) || p.r.d || "", p.r.r ? (AR && p.r.ra) || p.r.r : "", p.ok ? t("oui", "نعم") : t("à confirmer", "يجب التأكد"), co, h, ""].map(x => q(tx(x))).join(";"));
+  for (const e of R.ev) for (const p of e.p) ajoute(e.d, stade(R, e), TYP(e), noms(e.fs || p.fs), p, COND(e), heure(e, z));
+  for (const x of R.ph) for (const l of x.l) for (const p of l.p) ajoute(entre(l.da, isoJ(phy.dp, p.lim)), NS(x.k, c.id), t("Selon seuil", "حسب العتبة"), esc(X.D()[l.k].n), p, seuil(l), "");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + ls.join("\r\n")], { type: "text/csv" })); a.download = `programme-${c.id}-${phy.dp}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }

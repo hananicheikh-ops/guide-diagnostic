@@ -125,7 +125,18 @@ footer{border-top:1px solid var(--line);padding:20px 0 30px;color:var(--mut);fon
 .ok{color:var(--g2);font-weight:600}
 .prive{margin:12px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:light-dark(#fff7e3,#2b2413)}.prive h5{margin-top:0}.prive table{margin:8px 0}.prive td{vertical-align:top}.csp{font-size:12.5px;font-weight:600}.csp.ok{color:light-dark(#1f6b3a,#8fd6a6)}.csp.no{color:light-dark(#8a4b00,#f0b970)}
 .eau summary{cursor:pointer;font-weight:700}.eaus span{display:inline-flex;gap:10px;align-items:center}.nw{white-space:nowrap}.eau h4{margin:18px 0 0}.eau ul{margin:4px 0;padding-inline-start:18px}.eau h5{margin-top:12px}.eaug{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 28px}.eaun{font-size:22px}.eaus{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0}.eaus select{width:auto;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
-.outils{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}.outils p{margin:0}.outb{flex:1 1 260px;text-align:start;padding:16px 18px;border-radius:14px;border:2px solid var(--g2);background:var(--bg);color:var(--ink);cursor:pointer}.outb b{display:block;font-size:19px;color:var(--g2)}.outb span{font-size:14px;color:var(--mut)}.outb.on{background:var(--g2)}.outb.on b,.outb.on span{color:light-dark(#fff,#0e1812)}
+.outils{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}.outils p{margin:0}.ong{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.frise{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0!important;margin:0 0 10px}
+.frise li{flex:1 1 130px;margin:0!important;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}
+.frise li.ici{border:2px solid var(--g2)}
+.ou{margin:4px 0;font-size:13px;color:var(--mut)}
+.pro{margin:0;padding-inline-start:20px}
+.pro li{margin:0 0 6px!important}
+.prg td{vertical-align:top}
+.rq{font-size:12.5px;font-weight:600;color:var(--mut)}
+.rq.q2{color:light-dark(#8a4b00,#f0b970)}
+.rq.q3{color:light-dark(#a3261b,#ff9d8f)}
+.outb{flex:1 1 260px;text-align:start;padding:16px 18px;border-radius:14px;border:2px solid var(--g2);background:var(--bg);color:var(--ink);cursor:pointer}.outb b{display:block;font-size:19px;color:var(--g2)}.outb span{font-size:14px;color:var(--mut)}.outb.on{background:var(--g2)}.outb.on b,.outb.on span{color:light-dark(#fff,#0e1812)}
 #outil{margin-bottom:28px;scroll-margin-top:12px}#outil:not([hidden])+#gest{display:none}.outh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}#outil h3{font-size:24px;margin:0}#pRes{scroll-margin-top:12px}#pRes h3{margin:24px 0 12px}#outil h4{margin:0 0 8px;font-size:18px}#outil h5{margin:14px 0 4px;font-size:15px;color:var(--g2)}#outil ul{margin:4px 0;padding-inline-start:20px}#outil li{margin:3px 0}
 #outil fieldset{border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;margin:0 0 14px;min-width:0}#outil legend{font-weight:700;font-size:17px;padding:0 6px}.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 16px;align-items:end;margin-bottom:12px}.fc{display:flex;flex-direction:column;gap:4px;font-size:14px;align-self:start}.fc[hidden]{display:none}#yR .fc{max-width:260px}#outil a{color:var(--g2)}.fc>span{font-weight:600}.fc small{color:var(--mut);font-weight:400}.fc input,.fc select,.jnav input{width:100%;min-height:46px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit}.fc input[aria-invalid=true]{border-color:var(--acc)}.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:2px 16px}.chk label{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--g2);flex:none}
 .fa{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.btn.sm{min-height:44px;padding:8px 14px;font-size:14px}.al{padding:12px 14px;border-radius:12px;margin:0 0 10px;background:var(--card)}.al ul{margin:4px 0 0}.al.r{background:var(--accs)}.al.o{background:light-dark(#fdeccc,#3b2e12)}#pRes .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:14px}#pRes .kpi{cursor:default}#pRes .kpi b{font-size:26px;margin:0 0 4px}
@@ -406,6 +417,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=46"></script>
+<script type="module" src="app.js?v=47"></script>
 </body>
 </html>
