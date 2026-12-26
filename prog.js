@@ -1,6 +1,6 @@
 // Programme phytosanitaire daté sur tout le cycle d'une culture (administrateurs). Calcul seul, sans affichage.
 // Les données (matières, doses, stades, saisons, seuils) viennent de Firestore : rien de confidentiel ici.
-import { isoJ } from "./ferti.js?v=47";
+import { isoJ } from "./ferti.js?v=48";
 // Température estimée à une heure donnée, entre la moyenne de nuit (6 h 30) et celle du jour (15 h) du mois.
 export const tempH = (n, x, h) => h <= 15 ? n + (x - n) * Math.sin(Math.PI / 2 * Math.max(0, h - 6.5) / 8.5) : x - (x - n) * Math.sin(Math.PI / 2 * (h - 15) / 15.5);
 export function creneaux(z, m, T) { // [fin du créneau du matin, début du créneau du soir] ; null : aucun moment sous T
@@ -15,7 +15,11 @@ const auSol = (k, r) => /application au sol|plantation/i.test(r.o || "") || ["ne
 
 // Stades datés : j = jours depuis la plantation (0) ; a et b compris.
 export function phases(P, cy) {
-  const L = P.j.map(x => x * cy / P.j.reduce((a, b) => a + b)), o = []; let s = 0;
+  const ref = P.j.reduce((a, b) => a + b), av = P.j[0] + P.j[1] + P.j[2]; let L = P.j.map(x => x * cy / ref), s = 0; const o = [];
+  if (P.h) { // cultures à récolte étalée : un cycle court raccourcit surtout la récolte, un cycle long l'allonge
+    const n = cy < ref ? Math.max(av * cy / ref, Math.min(av * .85, cy * .75)) : Math.min(av * cy / ref, av * 1.15), k = [n / av, (cy - n) / (ref - av)];
+    L = P.j.map((x, i) => x * k[i < 3 ? 0 : 1]);
+  }
   if (P.np) o.push({ k: "p", a: -P.np, b: -1, pep: 1 });
   L.forEach((x, i) => { const a = Math.round(s); s += x; const b = Math.round(s) - 1; if (x > 0 && b >= a) o.push({ k: LET[i], a, b }); });
   return o;
@@ -39,7 +43,7 @@ export function programme(Q, D, cr, z, d, cy) {
   const ls = tri(Object.values(sem).map(x => x.r)).map(r => ({ r, fs: sem[r.m + r.d].fs, ok: ok(r) }));
   if (ls.length) ev.push({ t: "sem", j: semis, p: ls });
   for (const f of Object.values(F)) {
-    const l = tri(f.rows.filter(r => !r.u && auSol(f.k, r))), j = f.k === "fonte" ? semis : 0, rq = Math.max(...Array.from({ length: 30 }, (_, i) => +f.mm[mois(j + i)] || 0));
+    const j = f.k === "fonte" ? semis : 0, l = tri(f.rows.filter(r => !r.u && auSol(f.k, r) && (dar(r) ?? 0) <= rec - j)), rq = Math.max(...Array.from({ length: 30 }, (_, i) => +f.mm[mois(j + i)] || 0));
     if (!l.length || !f.st || !rq) continue;
     const cle = l.map(r => r.m + r.d).join(), m = ev.find(e => e.t === "sol" && e.j === j && e.cle === cle); // même produit, même dose : une seule application
     if (m) { m.fs.push(f.k); m.rq = Math.max(m.rq, rq); } else ev.push({ t: "sol", j, cle, fs: [f.k], p: l.map(r => ({ r, fs: [f.k], ok: ok(r) })), rq });
@@ -84,15 +88,15 @@ export function programme(Q, D, cr, z, d, cy) {
   const S = ph.map(x => {
     const l = [], sans = [], hors = [];
     for (const f of Object.values(F)) {
-      if (!f.st) { continue; } if (!f.st.includes(x.k)) continue;
+      if (!f.rows.length || !f.st.includes(x.k)) continue;
       const js = []; let mx = 0; for (let j = x.a; j <= x.b; j++) { const q = f.risque(j); if (q) js.push(j); mx = Math.max(mx, q); }
       if (!js.length) { hors.push(f.k); continue; }
       const a = js[0], b = js[js.length - 1], pr0 = f.rows.filter(r => !r.u && !auSol(f.k, r)),
-        pris = r => r.k?.some(x => n[x] && (contact(r) || maxi(r) && n[x] >= maxi(r))), pr = pr0.filter((r, i) => !pris(r) && pr0.findIndex(y => y.m === r.m) === i); // déjà compté dans le calendrier
+        prevu = ev.some(e => (e.t === "prev" || e.t === "cle") && e.j >= a && e.j <= b && e.fs.includes(f.k)), plein = r => !x.pep && maxi(r) && r.k?.some(x => n[x] >= maxi(r)), pris = r => contact(r) && prevu || plein(r), pr = pr0.filter((r, i) => !pris(r) && pr0.findIndex(y => y.m === r.m) === i); // déjà compté dans le calendrier
       const p = pr.map(r => { const q = dar(r), e = q ?? INCONNU, lim = a >= rec ? (P.h && e <= 3 ? b : null) : P.h && e <= 3 ? b : Math.min(b, rec - e); return { r, q, ok: ok(r), lim: lim != null && lim >= a ? lim : null }; }).filter(y => y.lim != null);
       const o = []; for (const g of [true, false]) { const re = p.filter(y => y.ok === g); while (re.length) { const pg = o[o.length - 1]?.r.g, i = Math.max(0, re.findIndex(y => y.r.g !== pg)); o.push(re.splice(i, 1)[0]); } }
       const t = X[f.k], v = t && (t.n ? t : t[x.k] ? { v: t[x.k], u: t.u } : null);
-      l.push({ k: f.k, t: D[f.k].t, rq: mx, a, b, da: isoJ(d, a), db: isoJ(d, b), p: o, seuil: v, src: f.src, sol: f.rows.some(r => auSol(f.k, r)), tard: pr.length > 0 && !o.length, cal: pr0.some(pris) });
+      l.push({ k: f.k, t: D[f.k].t, rq: mx, a, b, da: isoJ(d, a), db: isoJ(d, b), p: o, seuil: v, src: f.src, sol: ev.some(e => e.t === "sol" && e.fs.includes(f.k)), tard: pr.length > 0 && !o.length, cal: prevu, sem: f.rows.some(r => r.u === "semences"), solSeul: f.rows.some(r => auSol(f.k, r)) && !pr0.length, max: pr0.length > 0 && !pr.length && !prevu });
     }
     l.sort((q, w) => w.rq - q.rq || w.p.length - q.p.length);
     return { ...x, da: isoJ(d, x.a), db: isoJ(d, x.b), l, hors };

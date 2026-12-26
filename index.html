@@ -256,7 +256,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 </header>
 
 <main class="wrap">
-  <section id="gate" class="gate" aria-live="polite"><p>Chargement…</p></section>
+  <section id="gate" class="gate" aria-live="polite"><p id="att">Chargement…</p></section>
 
   <section id="crops" hidden>
     <div class="top">
@@ -417,6 +417,12 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 <div id="confirm" class="confirm" hidden></div>
 
 <footer><div class="wrap">Guide d'aide au diagnostic : il oriente l'observation mais ne remplace pas une analyse de laboratoire. Utilisez uniquement des produits phytosanitaires homologués pour la culture et respectez les doses et délais avant récolte.</div></footer>
-<script type="module" src="app.js?v=47"></script>
+<script>
+// Connexion trop faible ou coupée : expliquer au lieu de rester sur « Chargement… ».
+(function(){var p=document.getElementById("att"),ar=document.documentElement.lang==="ar";if(ar)p.textContent="جار التحميل…";
+setTimeout(function(){if(!p.isConnected)return;p.textContent=ar?"الاتصال بالإنترنت ضعيف أو مقطوع. تحقق من الشبكة ثم أعد التحميل.":"La connexion est trop faible ou coupée. Vérifiez votre réseau, puis rechargez la page.";
+var b=document.createElement("button");b.type="button";b.className="btn";b.textContent=ar?"إعادة التحميل":"Recharger la page";b.onclick=function(){location.reload()};p.after(b)},15000)})();
+</script>
+<script type="module" src="app.js?v=48"></script>
 </body>
 </html>
