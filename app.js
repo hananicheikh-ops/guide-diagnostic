@@ -1,10 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=45";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=46";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=45";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=45";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=46";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=46";
+import { initOutils, fermeOutils } from "./outils.js?v=46";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -188,11 +189,11 @@ async function loadPrive() {
   try { const s = await getDoc(doc(db, "prive", "lutte")); if (s.exists()) Q = s.data(); } catch (e) { qErr = e?.code || "erreur"; }
 }
 // Matières autorisées par le CSP pour cette culture ou cet usage : affichées en premier.
-const cspNo = r => (r.k || []).some(x => !(Q.csp?.[x] || []).includes(r.u || state.crop)) ? 1 : 0;
+const cspNo = (r, crop = state.crop) => (r.k || []).some(x => !(Q.csp?.[x] || []).includes(r.u || crop)) ? 1 : 0;
 // Autorisation CSP/CILSS de chaque matière d'une ligne, pour la culture affichée ou l'usage (stocks, criquets, semences).
-function cspHtml(r) {
+function cspHtml(r, crop = state.crop) {
   if (!Q.csp || !r.k) return "";
-  const use = r.u || state.crop, U = AR ? { semences: "معالجة البذور", stocks: "الحبوب المخزنة", criquets: "الجراد", coton: "القطن" } : { semences: "semences", stocks: "grains stockés", criquets: "criquets", coton: "cotonnier" };
+  const use = r.u || crop, U = AR ? { semences: "معالجة البذور", stocks: "الحبوب المخزنة", criquets: "الجراد", coton: "القطن" } : { semences: "semences", stocks: "grains stockés", criquets: "criquets", coton: "cotonnier" };
   const nom = x => U[x] || C.find(c => c.id === x)?.n || x, mat = x => (AR && Q.ma?.[x]) || x;
   const no = r.k.filter(x => !(Q.csp[x] || []).includes(use));
   if (!no.length) return `<br><span class="csp ok">${AR ? "مرخص من CSP لهذا الاستعمال أو هذه الزراعة" : r.u ? "Autorisé par le CSP pour cet usage" : "Autorisé par le CSP sur cette culture"}</span>`;
@@ -202,13 +203,13 @@ function cspHtml(r) {
   }).join("<br>");
 }
 // Bloc réservé aux administrateurs dans une fiche : lignes valables pour la culture affichée (c absent : toutes).
-function lutteHtml(k) {
+function lutteHtml(k, crop = state.crop, only = null, titre = "Lutte chimique") {
   if (!isAdmin || !Q) return "";
-  const rows = (Q.D?.[k] || []).filter(r => !r.c || r.c.includes(state.crop)).sort((x, y) => cspNo(x) - cspNo(y)), nt = (AR && Q.NA?.[k]) || Q.N?.[k] || "";
+  const rows = (only || (Q.D?.[k] || []).filter(r => !r.c || r.c.includes(crop))).slice().sort((x, y) => cspNo(x, crop) - cspNo(y, crop)), nt = (AR && Q.NA?.[k]) || Q.N?.[k] || "";
   if (!rows.length && !nt) return "";
   const td = (l, v) => `<td data-l="${l}">${v ? esc(v) : "–"}</td>`;
   const src = r => { const x = Q.src?.[r.s], n = (AR && x?.na) || x?.n || "–"; return /^https:/.test(x?.u || "") ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n); };
-  return `<div class="prive"><h5>Lutte chimique</h5><p class="small">Visible par les administrateurs seulement</p>${nt ? `<p>${esc(nt)}</p>` : ""}${rows.length ? `<table class="stack"><thead><tr><th>Matière active</th><th>Groupe</th><th>Dose par hectare</th><th>Délai avant récolte</th><th>Source</th></tr></thead><tbody>${rows.map(r => `<tr><td data-l="Matière active"><b>${esc((AR && r.ma) || r.m)}</b>${AR && r.ma ? ` <span class="small" dir="ltr">${esc(r.m)}</span>` : ""}${cspHtml(r)}${r.o ? `<br><span class="small">${esc((AR && r.oa) || r.o)}</span>` : ""}</td>${td("Groupe", r.g)}${td("Dose par hectare", (AR && r.da) || r.d)}${td("Délai avant récolte", (AR && r.ra) || r.r)}<td data-l="Source">${src(r)}</td></tr>`).join("")}</tbody></table><p class="small">Doses en grammes de matière active, pas en quantité de produit commercial. Vérifiez toujours l'étiquette du produit et son homologation en cours avant de conseiller un traitement.</p>` : ""}</div>`;
+  return `<div class="prive"><h5>${titre}</h5><p class="small">Visible par les administrateurs seulement</p>${nt ? `<p>${esc(nt)}</p>` : ""}${rows.length ? `<table class="stack"><thead><tr><th>Matière active</th><th>Groupe</th><th>Dose par hectare</th><th>Délai avant récolte</th><th>Source</th></tr></thead><tbody>${rows.map(r => `<tr><td data-l="Matière active"><b>${esc((AR && r.ma) || r.m)}</b>${AR && r.ma ? ` <span class="small" dir="ltr">${esc(r.m)}</span>` : ""}${cspHtml(r, crop)}${r.o ? `<br><span class="small">${esc((AR && r.oa) || r.o)}</span>` : ""}</td>${td("Groupe", r.g)}${td("Dose par hectare", (AR && r.da) || r.d)}${td("Délai avant récolte", (AR && r.ra) || r.r)}<td data-l="Source">${src(r)}</td></tr>`).join("")}</tbody></table><p class="small">Doses en grammes de matière active, pas en quantité de produit commercial. Vérifiez toujours l'étiquette du produit et son homologation en cours avant de conseiller un traitement.</p>` : ""}</div>`;
 }
 // Paramètres de culture (administrateurs) : salinité, pH, température, semis, irrigation et engrais, d'après Q.E.
 // Fréquence = réserve facilement utilisable du sol / besoin du jour (FAO-56, chapitre 8, tableaux 19 et 22).
@@ -608,7 +609,16 @@ $("navObs").onclick = () => { show("obs"); window.scrollTo({ top: 0 }); };
 $("navMeth").onclick = () => { show("meth"); window.scrollTo({ top: 0 }); };
 
 /* ---------- Administration ---------- */
+// Outils réservés aux administrateurs : parcelles enregistrées dans "prive/parcelles", que les règles Firestore protègent.
+function outils() {
+  if (!isAdmin) return fermeOutils();
+  initOutils({ esc, AR, TYPES, C: () => C, D: () => D, Q: () => Q, lutte: lutteHtml,
+    lire: async () => { const s = await getDoc(doc(db, "prive", "parcelles")); return s.exists() ? s.data().l : {}; },
+    ecrire: (id, v) => setDoc(doc(db, "prive", "parcelles"), { l: { [id]: v } }, { mergeFields: ["l." + id] }),
+    confirme: txt => new Promise(ok => { ask(AR ? "حذف الحقل" : "Supprimer la parcelle", esc(txt), AR ? "حذف" : "Supprimer", async () => ok(true)); $("cNo").addEventListener("click", () => ok(false)); }) });
+}
 async function renderWarn() {
+  outils();
   let h = "";
   if (!C.length) h = `<div class="warn"><b>Le contenu du guide n'est pas encore installé.</b><p style="margin:6px 0 10px">Choisissez le fichier de contenu (contenu-guide.json) qui vous a été fourni : il sera enregistré dans la base protégée.</p><label class="btn" for="impF">Choisir le fichier…</label><input type="file" id="impF" accept=".json,application/json" class="sr"> <span id="imsg" class="small" role="status"></span></div>`;
   else {
@@ -810,7 +820,7 @@ if (!configured) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); auth.languageCode = AR ? "ar" : "fr"; db = getFirestore(app);
   onAuthStateChanged(auth, async u => {
-    unsubs.forEach(f => f()); unsubs = []; me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; Q = null; reqs = []; acces = {}; galCache = {};
+    unsubs.forEach(f => f()); unsubs = []; fermeOutils(); me = u; isAdmin = false; isOwner = false; admins = []; granted = false; S = {}; D = {}; C = []; Q = null; reqs = []; acces = {}; galCache = {};
     if (!u) { state.view = "crops"; return landing(); }
     gate("<p>Vérification de votre accès…</p>");
     const em = (u.email || "").toLowerCase();
