@@ -1,11 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=48";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=49";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=48";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=48";
-import { initOutils, fermeOutils } from "./outils.js?v=48";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=49";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=49";
+import { initOutils, fermeOutils } from "./outils.js?v=49";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -557,6 +557,24 @@ function obsBadge() {
   $("obadge").textContent = n; $("obadge").hidden = !n;
 }
 const okPhoto = v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+// Lutte chimique d'une observation (administrateurs) : fiche proposée par le guide, modifiable après examen de la photo.
+// Le choix reste dans cette page : rien n'est écrit dans l'observation, que son auteur peut lire.
+const obsF = {};
+const obsFiche = o => obsF[o.id] ?? ((o.top || []).find(k => D[k]) || "");
+function obsLutte(o, c) {
+  const k = obsFiche(o); if (!isAdmin || !Q || !D[k]) return "";
+  const n = D[k].n, L = lutteHtml(k, c.id, null, esc((AR ? "المكافحة الكيميائية: " : "Lutte chimique : ") + n));
+  return L || `<div class="prive"><h5>${esc(n)}</h5><p>${AR ? "لا توجد معالجة كيميائية لهذه المشكلة في الدليل." : "Pas de traitement chimique dans le guide pour ce problème."}</p><p>${esc(D[k].l)}</p></div>`;
+}
+function obsLutteBloc(o, c) {
+  if (!isAdmin || !c) return "";
+  const t = (f, a) => AR ? a : f, k = obsFiche(o), top = (o.top || []).filter(x => D[x]), rest = c.d.filter(x => D[x] && !top.includes(x)), id = esc(o.id);
+  const opt = x => `<option value="${esc(x)}"${x === k ? " selected" : ""}>${esc(D[x].n)}</option>`;
+  return `<details class="obl"${o.avis ? "" : " open"}><summary>${t("Lutte chimique (administrateurs)", "المكافحة الكيميائية (المسؤولون)")}</summary>` + (Q
+    ? `<label class="f" for="ol-${id}">${t("Maladie ou ravageur", "المرض أو الآفة")}</label><select id="ol-${id}" data-ol="${id}">${k ? "" : `<option value="">${t("Choisir…", "اختر…")}</option>`}${top.length ? `<optgroup label="${t("Proposé par le guide", "اقتراح الدليل")}">${top.map(opt).join("")}</optgroup>` : ""}<optgroup label="${t("Autres fiches de la culture", "بطاقات أخرى للزراعة")}">${rest.map(opt).join("")}</optgroup></select>
+      <p class="small">${top.length ? t("Vérifiez d'abord la photo : changez le choix si le guide s'est trompé.", "تحقق أولا من الصورة: غير الاختيار إذا أخطأ الدليل.") : t("Aucun symptôme coché : choisissez d'après la photo.", "لم يحدد أي عرض: اختر حسب الصورة.")} ${t("L'utilisateur ne voit pas cette partie.", "لا يرى المستخدم هذا الجزء.")}</p><div id="olr-${id}" aria-live="polite">${obsLutte(o, c)}</div>`
+    : `<p class="small">${qErr ? t("Partie non accessible : vérifiez votre connexion et les règles Firestore, puis rechargez la page.", "هذا الجزء غير متاح: تحقق من الاتصال وقواعد Firestore ثم أعد تحميل الصفحة.") : t("Importez contenu-guide.json dans le tableau de bord pour afficher cette partie.", "استورد contenu-guide.json في لوحة التحكم لعرض هذا الجزء.")}</p>`) + `</details>`;
+}
 function renderObs() {
   const box = $("obs");
   const head = isAdmin
@@ -578,12 +596,17 @@ function renderObs() {
         ${isAdmin ? `<label class="f" for="av-${esc(o.id)}">${o.avis ? "Modifier l'avis" : "Votre avis"}</label><textarea id="av-${esc(o.id)}" maxlength="1500" placeholder="Ex. : symptômes typiques de mildiou. Traitez rapidement et aérez la serre.">${esc(o.avis || "")}</textarea>` : ""}
         ${isAdmin && okPhoto(o.photo) && c ? `<details class="addg"><summary>Ajouter cette photo à la galerie</summary><label class="f" for="gk-${esc(o.id)}">Fiche concernée</label><select id="gk-${esc(o.id)}">${c.d.filter(k => D[k]).map(k => `<option value="${esc(k)}"${(o.top || [])[0] === k ? " selected" : ""}>${esc(D[k].n)}</option>`).join("")}</select><label class="f" for="gl-${esc(o.id)}">Légende (facultatif)</label><input id="gl-${esc(o.id)}" maxlength="200" placeholder="Ex. : taches typiques sur feuille, serre, mars"><p style="margin-top:8px"><button class="btn ghost" type="button" data-addg="${esc(o.id)}">Ajouter à la galerie</button> <span class="small" id="gm-${esc(o.id)}" role="status"></span></p></details>` : ""}
         <p class="acts" style="margin-top:10px">${isAdmin ? `<button class="btn" type="button" data-avis="${esc(o.id)}">${o.avis ? "Mettre à jour l'avis" : "Envoyer l'avis"}</button>` : ""}<button class="btn ghost" type="button" data-del="${esc(o.id)}">Supprimer</button></p>
+        ${obsLutteBloc(o, c)}
       </div></article>`;
   }).join("");
   box.innerHTML = head + (obs.length ? `<div class="obs">${cards}</div>` : `<div class="empty">${isAdmin ? "Aucune photo reçue pour le moment." : "Vous n'avez encore envoyé aucune photo."}</div>`)
     + `<div id="zoom" class="confirm" hidden></div>`;
   if (!isAdmin) obs.filter(o => o.avis && !o.lu).forEach(o => setDoc(doc(db, "observations", o.id), { lu: true }, { merge: true }).catch(() => {}));
 }
+$("obs").addEventListener("change", e => {
+  const s = e.target.closest("[data-ol]"), o = s && obs.find(x => x.id === s.dataset.ol), c = o && C.find(x => x.id === o.crop); if (!c || !isAdmin) return;
+  obsF[o.id] = s.value; $("olr-" + o.id).innerHTML = obsLutte(o, c);
+});
 $("obs").addEventListener("click", async e => {
   const z = e.target.closest("[data-zoom]"), a = e.target.closest("[data-avis]"), d = e.target.closest("[data-del]"), g = e.target.closest("[data-addg]");
   if (g && isAdmin) {

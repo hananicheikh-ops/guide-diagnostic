@@ -222,6 +222,8 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 .obh b{font:600 19px Archivo,sans-serif}
 .lbl{display:block;font-size:12px;font-weight:600;color:var(--g2);margin-bottom:2px}
 .avis{background:var(--bg);border-inline-start:4px solid var(--g2);border-radius:8px;padding:10px 12px;margin:4px 0 8px;white-space:pre-line}
+.obl{margin:14px 0 0;border-top:1px solid var(--line);padding:4px 0 0}.obl summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px;box-sizing:border-box}.obl select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}.obl .small{margin-top:8px}
+.ob .stack{font-size:13px}.ob .stack thead{display:none}.ob .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.ob .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.ob .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;color:var(--mut)}
 .ob .acts{display:flex;gap:8px;flex-wrap:wrap}
 .zoomb{max-width:min(96vw,1000px);text-align:center}
 .zoomb img{max-width:100%;max-height:80vh;border-radius:12px;display:block;margin:0 auto 12px}
@@ -423,6 +425,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 setTimeout(function(){if(!p.isConnected)return;p.textContent=ar?"الاتصال بالإنترنت ضعيف أو مقطوع. تحقق من الشبكة ثم أعد التحميل.":"La connexion est trop faible ou coupée. Vérifiez votre réseau, puis rechargez la page.";
 var b=document.createElement("button");b.type="button";b.className="btn";b.textContent=ar?"إعادة التحميل":"Recharger la page";b.onclick=function(){location.reload()};p.after(b)},15000)})();
 </script>
-<script type="module" src="app.js?v=48"></script>
+<script type="module" src="app.js?v=49"></script>
 </body>
 </html>
