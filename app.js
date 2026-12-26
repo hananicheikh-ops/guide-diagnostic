@@ -1,10 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=43";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=44";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=43";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=43";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=44";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=44";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -210,6 +210,44 @@ function lutteHtml(k) {
   const src = r => { const x = Q.src?.[r.s], n = (AR && x?.na) || x?.n || "–"; return /^https:/.test(x?.u || "") ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n); };
   return `<div class="prive"><h5>Lutte chimique</h5><p class="small">Visible par les administrateurs seulement</p>${nt ? `<p>${esc(nt)}</p>` : ""}${rows.length ? `<table class="stack"><thead><tr><th>Matière active</th><th>Groupe</th><th>Dose par hectare</th><th>Délai avant récolte</th><th>Source</th></tr></thead><tbody>${rows.map(r => `<tr><td data-l="Matière active"><b>${esc((AR && r.ma) || r.m)}</b>${AR && r.ma ? ` <span class="small" dir="ltr">${esc(r.m)}</span>` : ""}${cspHtml(r)}${r.o ? `<br><span class="small">${esc((AR && r.oa) || r.o)}</span>` : ""}</td>${td("Groupe", r.g)}${td("Dose par hectare", (AR && r.da) || r.d)}${td("Délai avant récolte", (AR && r.ra) || r.r)}<td data-l="Source">${src(r)}</td></tr>`).join("")}</tbody></table><p class="small">Doses en grammes de matière active, pas en quantité de produit commercial. Vérifiez toujours l'étiquette du produit et son homologation en cours avant de conseiller un traitement.</p>` : ""}</div>`;
 }
+// Eau et sol (administrateurs) : salinité, pH et irrigation journalière de la culture affichée, d'après Q.E.
+// Besoin = ETo du mois (FAO-56, équation 6-6) × Kc du stade ; pertes : goutte-à-goutte 90 %, raie ou bassin 60 % (FAO).
+const eauPref = (k, v) => { try { if (v === undefined) return localStorage.getItem("eau-" + k); localStorage.setItem("eau-" + k, v); } catch (e) {} return null; };
+const EAU_CL = { S: ["sensible au sel", "حساسة للملح"], MS: ["modérément sensible au sel", "متوسطة الحساسية للملح"], MT: ["modérément tolérante au sel", "متوسطة التحمل للملح"] };
+const nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
+function eauHtml() {
+  const e = isAdmin && Q?.E?.c?.[state.crop]; if (!e) return "";
+  const t = (f, a) => AR ? a : f, u = v => `<bdi dir="ltr">${v}</bdi>`, z = Q.E.z, id = eauPref("zone"), m = new Date().getMonth();
+  const mois = i => new Date(2024, i, 15).toLocaleDateString(AR ? "ar-MA" : "fr-FR", { month: "long" });
+  const pertes = [t("Aucune perte", "دون نقص"), "– 10 %", "– 25 %", "– 50 %"];
+  const sel = e.e ? `<table><thead><tr><th>${t("Rendement", "المردود")}</th><th>${t("Sol (CEe)", "التربة (CEe)")}</th><th>${t("Eau (CE)", "الماء (CE)")}</th></tr></thead><tbody>${pertes.map((p, i) => `<tr><td>${i ? u(p) : p}</td><td>${u((i ? "" : "≤ ") + nf(e.e[i]))}</td><td>${u((i ? "" : "≤ ") + nf(e.w[i]))}</td></tr>`).join("")}</tbody></table><p class="small">${t("Valeurs en dS/m (= mS/cm). CEe : mesurée au laboratoire sur un extrait de sol saturé.", "القيم بوحدة dS/m (تساوي mS/cm). CEe: تقاس في المختبر على مستخلص تربة مشبعة.")}</p>`
+    : `<p class="small">${t("Pas de seuil précis publié : voir la remarque.", "لا توجد عتبة دقيقة منشورة: انظر الملاحظة.")}</p>`;
+  return `<details class="prive eau"${(eauPref("ferme") ?? (innerWidth < 600 ? "1" : "0")) === "1" ? "" : " open"}><summary>${t("Eau et sol : salinité, pH, irrigation journalière", "الماء والتربة: الملوحة، pH، الري اليومي")}</summary>
+  <p class="small">${t("Visible par les administrateurs seulement", "مرئي للمسؤولين فقط")}</p>
+  <div class="eaug"><div><h5>${t("Salinité du sol et de l'eau", "ملوحة التربة والماء")}</h5>${e.t ? `<p>${t("Culture", "زراعة")} ${EAU_CL[e.t][AR ? 1 : 0]}.</p>` : ""}${sel}</div>
+  <div><h5>${t("pH du sol", "pH التربة")}</h5><p><b class="eaun">${u(nf(e.p[0]) + " – " + nf(e.p[1]))}</b><br>${t("pH idéal", "pH المثالي")}</p><p>${t("Limites supportées :", "الحدود المحتملة:")} ${u(nf(e.p[2]) + " – " + nf(e.p[3]))}</p><p class="small">${t("Eau d'irrigation : pH normal de 6,5 à 8,4.", "ماء الري: pH العادي من 6,5 إلى 8,4.")}</p></div></div>
+  <h5>${t("Irrigation journalière", "الري اليومي")}</h5>
+  <div class="eaus"><label for="eauZ">${t("Zone", "المنطقة")}</label><select id="eauZ">${z.map(x => `<option value="${esc(x.id)}"${x.id === id ? " selected" : ""}>${esc((AR && x.na) || x.n)}</option>`).join("")}</select><label for="eauM">${t("Mois", "الشهر")}</label><select id="eauM">${[...Array(12).keys()].map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></div>
+  <div id="eauT"></div>${e.n ? `<p>${esc((AR && e.na) || e.n)}</p>` : ""}
+  <p class="small">${t("Estimation calculée, à ajuster sur le terrain (un écart de 20 % ou plus est possible). La pluie n'est pas déduite : baissez l'apport après une pluie et contrôlez l'humidité du sol à la main. Les seuils de sel supposent un sol bien drainé et 15 à 20 % d'eau en plus pour lessiver les sels ; si votre eau est salée, ajoutez cette part.", "تقدير محسوب يجب ضبطه في الحقل (قد يبلغ الفرق 20 % أو أكثر). المطر غير مخصوم: خفض الكمية بعد المطر وراقب رطوبة التربة باليد. تفترض عتبات الملح تربة جيدة الصرف و15 إلى 20 % ماء إضافيا لغسل الأملاح؛ إذا كان ماؤك مالحا فأضف هذه الكمية.")}</p>
+  <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP ; climat 2001-2020 : NASA POWER.", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP؛ المناخ 2001-2020: NASA POWER.")}</p></details>`;
+}
+function eauTable() {
+  const e = Q?.E?.c?.[state.crop], b = $("eauT"); if (!e || !b) return;
+  const t = (f, a) => AR ? a : f, o = Q.E.z.find(x => x.id === $("eauZ").value).m[+$("eauM").value], [i, p, f] = e.k;
+  const st = [[t("Début", "البداية"), i], [t("Croissance", "النمو"), (i + p) / 2], [t("Pleine végétation", "ذروة النمو"), p], [t("Fin de cycle", "نهاية الدورة"), (p + f) / 2]];
+  const h = e.r ? [t("Bassin inondé (m³/ha)", "حوض مغمور (م³/هكتار)")] : [t("Goutte-à-goutte (m³/ha)", "ري بالتنقيط (م³/هكتار)"), t("Raie ou bassin (m³/ha)", "خطوط أو أحواض (م³/هكتار)")];
+  const L = [t("Stade", "المرحلة"), t("Besoin de la plante (L/m²)", "حاجة النبات (ل/م²)"), ...h];
+  b.innerHTML = `<table><thead><tr>${L.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${st.map(([n, k], j) => {
+    const w = o * k, q = e.r ? [(w + e.r) * 10] : [w * 10 / .9, w * 10 / .6];
+    return `<tr><td><b>${n}</b>${e.j ? ` <span class="small">${e.j[j]} ${t("jours", "يوما")}</span>` : ""}</td><td>${nf(w)}</td>${q.map(v => `<td>${nf(Math.round(v), 0)}</td>`).join("")}</tr>`;
+  }).join("")}</tbody></table><p class="small">${t("Quantités par jour, pour une parcelle entièrement cultivée.", "الكميات في اليوم، لحقل مزروع بالكامل.")}</p>`;
+}
+function bindEau() {
+  const d = $("diag").querySelector(".eau"); if (!d) return;
+  $("eauZ").onchange = () => { eauPref("zone", $("eauZ").value); eauTable(); }; $("eauM").onchange = eauTable;
+  d.ontoggle = () => eauPref("ferme", d.open ? "0" : "1"); eauTable();
+}
 function openApp() {
   granted = true;
   $("gate").hidden = true; $("hask").hidden = true;
@@ -259,6 +297,7 @@ function renderDiag() {
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
   <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
   <p class="sea"><b>Saison actuelle au Sahel :</b> <span>${season()[0]}</span> · <b>À surveiller en priorité :</b> <span>${season()[1]}</span></p>
+  ${eauHtml()}
   <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies, ravageurs et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
   ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${symPh(s)?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(S[s][1])}"><img src="img/sym/${esc(symPh(s).f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
@@ -289,7 +328,7 @@ function renderDiag() {
     <video id="camV" playsinline autoplay muted></video>
     <p class="acts"><button class="btn red" id="camShot" type="button">Prendre la photo</button><button class="btn ghost" id="camSw" type="button">Changer de caméra</button><button class="btn ghost" id="camX" type="button">Annuler</button></p>
   </div></div>`;
-  bindPhoto(c);
+  bindPhoto(c); bindEau();
   $("back").onclick = () => { show("crops"); window.scrollTo({ top: 0 }); };
   $("reset").onclick = () => { state.sel = []; renderDiag(); };
   $("goRes").onclick = () => $("res").scrollIntoView({ behavior: "smooth", block: "start" });
