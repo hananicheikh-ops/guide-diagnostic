@@ -52,9 +52,11 @@ export const cycle = (e, g) => g.cy || (e.j ? e.j.reduce((a, b) => a + b) : null
 export function calcule(p0, e, z, G) {
   const p = normal(p0), g = G.c[p.c], s = p.sol, w = p.eau, A = [], cy = Math.round(p.cy), ha = p.ha, goutte = p.irr === "g", riz = !!e.r;
   const al = (n, f, a) => A.push({ n, f, a }), nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
-  const av = new Set(p.pr || Object.keys(G.pr));
-  if (riz) { av.delete("can"); av.delete("kno"); } // rizière inondée : pas d'engrais nitrique, l'azote s'y perd (IFA)
-  const L = stades(e, g, cy), [ki, km, kf] = e.k, d1 = L[0], d2 = d1 + L[1], d3 = d2 + L[2];
+  const av = new Set((p.pr || Object.keys(G.pr).filter(k => !G.pr[k].o)).filter(k => G.pr[k])), npk0 = av.has("npk");
+  if (riz) { av.delete("can"); av.delete("kno"); av.delete("npk"); } // rizière inondée : pas d'engrais nitrique, l'azote s'y perd (IFA)
+  // Serre plastique : demande en eau réduite et coefficients mesurés sous serre (FAO 217). Le début garde le coefficient du plein champ : le 0,2 de la FAO vaut pour un sol couvert de sable.
+  const se = p.ab === "s" && G.se && p.c in G.se.k ? G.se : null, ks = se?.k[p.c], ro = se ? se.r : 1;
+  const L = stades(e, g, cy), ki = e.k[0], km = ks ? ks[0] : e.k[1], kf = ks ? ks[1] : e.k[2], d1 = L[0], d2 = d1 + L[1], d3 = d2 + L[2];
 
   /* ---------- Eau ---------- */
   const kc = i => i < d1 ? ki : i < d2 ? ki + (km - ki) * (i - d1 + .5) / L[1] : i < d3 ? km : km + (kf - km) * (i - d3 + .5) / L[3];
@@ -66,7 +68,7 @@ export function calcule(p0, e, z, G) {
     if (lr > .3) { al("r", `Eau trop salée pour cette culture : ${nf(w.ce, 2)} dS/m. Il faudrait plus de 30 % d'eau en plus pour lessiver les sels. Mélangez avec une eau douce ou choisissez une culture plus tolérante. Le calcul est limité à 30 %.`, `الماء مالح جدا لهذه الزراعة: ${nf(w.ce, 2)} dS/m. يلزم أكثر من 30 % ماء إضافي لغسل الأملاح. اخلطه بماء عذب أو اختر زراعة أكثر تحملا. حدد الحساب في 30 %.`); lr = .3; }
   }
   const J = []; let etc = 0;
-  for (let i = 0; i < cy; i++) { const dt = dateJ(p.d, i), m = dt.getUTCMonth(), et = z.m[m] * kc(i); etc += et; J.push({ i, d: isoJ(p.d, i), m, kc: kc(i), et, br: (riz ? et + e.r : et / (eff * (1 - lr))) * 10, irr: 0, eng: null }); } // et en mm, br en m³/ha
+  for (let i = 0; i < cy; i++) { const dt = dateJ(p.d, i), m = dt.getUTCMonth(), et = z.m[m] * ro * kc(i); etc += et; J.push({ i, d: isoJ(p.d, i), m, kc: kc(i), et, br: (riz ? et + e.r : et / (eff * (1 - lr))) * 10, irr: 0, eng: null }); } // et en mm, br en m³/ha
   // Arrosages : chaque jour en goutte-à-goutte et en rizière ; sinon quand la réserve facilement utilisable est épuisée (FAO 56).
   const ev = [];
   if (goutte || riz) J.forEach(x => { x.irr = x.br * ha; x.nj = 1; ev.push(x.i); });
@@ -98,17 +100,21 @@ export function calcule(p0, e, z, G) {
 
   /* ---------- Avant plantation : 20 % de N et K, tout le phosphore (ou rien si injecté) ---------- */
   const inj = p.pm === "i" && goutte && av.has("map"), fond = {}, put = (o, k, v) => { if (v > .0005) o[k] = (o[k] || 0) + v; }, X = { ...D };
-  const reste = { N: 0, P: 0, K: 0 }; let nb = g.lg ? D.N : riz ? 0 : D.N * .2; const Pb = inj ? 0 : D.P;
-  const kb = g.kf || g.lg ? D.K : D.K * .2;
-  if (Pb) { let r = Pb;
+  const reste = { N: 0, P: 0, K: 0 }; let nb = g.lg ? D.N : riz ? 0 : D.N * .2, Pb = inj ? 0 : D.P, kb = gc ? D.K : D.K * .2, nt = 0, n0 = 0;
+  // NPK en granulés, utilisé en premier s'il est coché : au sol avant plantation, au plus un tiers de l'azote (la moitié pour les céréales) et 400 kg/ha.
+  // Sans autre engrais phosphaté, le reste se donne pendant la première moitié du cycle, en irrigation à la raie seulement : il ne se dissout pas bien.
+  if (av.has("npk")) { const c = G.pr.npk.N, Qn = Math.min(D.N, D.P, D.K) / c, q0 = Math.min(Qn, 400, D.N * (g.lg ? 1 : g.kf ? .5 : 1 / 3) / c); put(fond, "npk", q0); n0 = q0 * c;
+    if (!goutte && !["dap", "tsp", "map"].some(k => av.has(k))) nt = Math.min(Qn - q0, Math.max(0, D.P - n0) / c) * c;
+    nb = Math.max(0, nb - n0); Pb = inj ? 0 : Math.max(0, D.P - n0 - nt); kb = Math.max(0, Math.min(kb - n0, D.K - n0 - nt)); X.P = Math.max(0, D.P - n0 - nt); X.K = Math.max(0, D.K - n0 - nt); }
+  if (Pb > .001) { let r = Pb;
     if (av.has("dap")) { const q = av.has("tsp") ? Math.min(r / .46, (riz ? D.N : nb) / .18) : r / .46; put(fond, "dap", q); r -= q * .46; }
     if (r > .01 && av.has("tsp")) { put(fond, "tsp", r / .46); r = 0; }
     if (r > .01 && av.has("map")) { put(fond, "map", r / .61); r = 0; }
     if (r > .01) reste.P += r; X.P = 0; }
   const nP = (fond.dap || 0) * .18 + (fond.map || 0) * .12;
   if (nb - nP > .01 && av.has("ure")) put(fond, "ure", (nb - nP) / .46);
-  X.N = Math.max(0, D.N - nP - (fond.ure || 0) * .46);
-  if (kb > .01 && av.has("sop")) { put(fond, "sop", kb / .5); X.K = D.K - kb; }
+  X.N = Math.max(0, D.N - n0 - nt - nP - (fond.ure || 0) * .46);
+  if (kb > .01 && av.has("sop")) { put(fond, "sop", kb / .5); X.K -= kb; }
   if (g.lg && X.N > .01) { reste.N += X.N; X.N = 0; }
   if (!inj) X.P = 0;
 
@@ -134,6 +140,7 @@ export function calcule(p0, e, z, G) {
     const a = i ? t : 0, b = i + 1 < dates.length ? dates[i + 1] : cy, r = riz ? [.4, .4, .2][i] / [.4, .4, .2].slice(0, dates.length).reduce((u, v) => u + v) : null;
     const q = { N: X.N * (r ?? som(wn, a, b)), P: X.P * (r ?? som(wp, a, b)), K: X.K * (r ?? som(wk, a, b)), Ca: X.Ca * (r ?? som(wn, a, b)), Mg: X.Mg * (r ?? som(wn, a, b)) };
     const o = alloue(q); for (const k in o) o[k] *= ha; J[t].eng = o; });
+  if (nt > .001) { const a = dates.filter(t => t <= cy / 2), b = a.length ? a : dates.slice(0, 1); b.forEach(t => { (J[t].eng ??= {}).npk = nt / G.pr.npk.N / b.length * ha; }); }
 
   /* ---------- Oligo-éléments ---------- */
   const bEau = (w.b || 0) * V / 1000, O = G.ol.map(x => {
@@ -176,12 +183,17 @@ export function calcule(p0, e, z, G) {
   if (fini(s.mo) && s.mo / 1.724 < .5) al("o", `Sol pauvre en matière organique (${nf(s.mo)} %) : apportez du fumier bien décomposé.`, `تربة فقيرة بالمادة العضوية (${nf(s.mo)} %): أضف سمادا عضويا متحللا جيدا.`);
   if (ecm > .5) al(ecm > 1.5 ? "r" : "o", `Les engrais ajoutent jusqu'à ${nf(ecm, 2)} dS/m à l'eau, au-dessus du repère de 0,5 (FAO). ${p.fq > 1 ? "Fertilisez plus souvent, à plus petites doses." : "Vérifiez le rendement visé et surveillez la salinité du sol."}`, `الأسمدة تضيف حتى ${nf(ecm, 2)} dS/m إلى الماء، فوق المرجع 0,5 (الفاو). ${p.fq > 1 ? "سمد أكثر تواترا وبجرعات أصغر." : "تحقق من المردود المستهدف وراقب ملوحة التربة."}`);
   if (e.T) { const ms = [...new Set(J.map(x => x.m))].filter(m => (z.tn[m] + z.tx[m]) / 2 > e.T[3]); if (ms.length) al("r", "Une partie du cycle tombe dans des mois trop chauds pour cette culture dans cette zone : changez la date de plantation.", "جزء من الدورة يقع في أشهر حارة جدا لهذه الزراعة في هذه المنطقة: غير تاريخ الغرس."); }
+  if (se) { const tm = Math.max(...J.map(x => z.tx[x.m]));
+    if (tm > se.t) al(tm >= 35 ? "r" : "o", `Serre trop chaude : dehors, le maximum moyen atteint ${nf(tm, 0)} °C pendant ce cycle. Au-dessus de 27 à 28 °C, l'aération ne suffit plus toujours (FAO). Ouvrez les côtés et le toit, blanchissez le plastique, évitez les mois les plus chauds, ou préférez un abri en filet.`, `البيت المحمي حار جدا: في الخارج يبلغ متوسط الحرارة القصوى ${nf(tm, 0)} درجة خلال هذه الدورة. فوق 27 إلى 28 درجة لا تكفي التهوية دائما (الفاو). افتح الجوانب والسقف، وبيض البلاستيك، وتجنب الأشهر الأكثر حرارة، أو فضل مأوى من الشباك.`);
+    al("i", "Sous serre, la pluie ne lave pas le sol : les sels s'accumulent. Mesurez la salinité du sol à chaque culture et lessivez entre deux cultures si elle monte.", "في البيت المحمي لا يغسل المطر التربة فتتراكم الأملاح. قس ملوحة التربة مع كل زراعة واغسلها بين زراعتين إذا ارتفعت."); }
   const NM = { N: ["azote", "الآزوت"], P: ["phosphore (P₂O₅)", "الفوسفور (P₂O₅)"], K: ["potasse (K₂O)", "البوتاس (K₂O)"], Ca: ["calcium (CaO)", "الكالسيوم (CaO)"], Mg: ["magnésium (MgO)", "المغنيسيوم (MgO)"] };
   for (const k in reste) if (reste[k] * ha > Math.max(.05, .03 * D[k] * ha)) al(k === "Ca" ? "i" : "o", `Il manque ${nf(reste[k])} kg/ha de ${NM[k][0]} : ${k === "Ca" ? "en apporter plus donnerait trop d'azote. Le sol en fournit le plus souvent ; du gypse avant plantation peut compléter." : "les engrais cochés ne suffisent pas. Cochez un autre engrais."}`, `ينقص ${nf(reste[k])} كغ/هكتار من ${NM[k][1]}: ${k === "Ca" ? "زيادته تعطي آزوتا أكثر من اللازم. التربة توفره غالبا، ويمكن إكماله بالجبس قبل الغرس." : "الأسمدة المختارة لا تكفي. اختر سمادا آخر."}`);
   if (!g.fx && lim.N || lim.K && !gc) { const f = [], a = []; if (lim.N && !g.fx) { f.push(`${nf(lim.N, 0)} kg/ha d'azote (limite : ${nf(g.nm, 0)})`); a.push(`${nf(lim.N, 0)} كغ/هكتار من الآزوت (الحد: ${nf(g.nm, 0)})`); } if (lim.K && !gc) { f.push(`${nf(lim.K, 0)} kg/ha de potasse (limite : ${nf(g.km, 0)})`); a.push(`${nf(lim.K, 0)} كغ/هكتار من البوتاس (الحد: ${nf(g.km, 0)})`); }
     al("o", `Rendement visé élevé : il faudrait ${f.join(" et ")}. Le calcul s'arrête au haut des doses conseillées. Entrez un rendement déjà obtenu dans votre zone.`, `المردود المستهدف مرتفع: يلزم ${a.join(" و ")}. يتوقف الحساب عند أعلى الجرعات الموصى بها. أدخل مردودا سبق تحقيقه في منطقتك.`); }
   if (![s.p, s.k].every(fini)) al("o", "Phosphore ou potassium du sol non saisi. Pour le phosphore, le calcul prend la dose d'un sol pauvre ; pour la potasse, ce que la récolte emporte. Une analyse du sol peut réduire la dépense.", "لم يدخل فوسفور أو بوتاسيوم التربة. للفوسفور يأخذ الحساب جرعة تربة فقيرة، وللبوتاس ما تأخذه الغلة. تحليل التربة قد يخفض التكلفة.");
+  if (npk0) { if (riz) al("i", "NPK non utilisé pour le riz : une partie de son azote se perd dans l'eau de la rizière. Le calcul garde le DAP et l'urée.", "لا يستعمل NPK للأرز: يضيع جزء من آزوته في ماء الحقل. يحتفظ الحساب بـ DAP واليوريا.");
+    else if (fond.npk) al("i", `NPK 15-15-15 : à mélanger au sol ou à épandre${goutte ? ", jamais dans la cuve du goutte-à-goutte : il bouche les goutteurs" : ""}.${p.c === "fraise" || mq("cl") >= 4 || s.ce > 2 ? " Prenez un NPK à base de sulfate, sans chlore." : ""}`, `NPK 15-15-15: يخلط بالتربة أو ينثر${goutte ? "، ولا يوضع أبدا في خزان التنقيط لأنه يسد النقاطات" : ""}.${p.c === "fraise" || mq("cl") >= 4 || s.ce > 2 ? " اختر NPK من نوع الكبريتات، دون كلور." : ""}`); }
   A.sort((a, b) => "roi".indexOf(a.n) - "roi".indexOf(b.n));
 
-  return { J, L, dates, fin, lr, eff, V, etc, eau: J.reduce((t, x) => t + x.br, 0) * ha, B, D, lim, pMin, so, ea, fu, cP, cK, caOk, mgOk, cap, mgp, effN, fond: tf, inj: ti, tot: elt(Object.fromEntries([...new Set([...Object.keys(tf), ...Object.keys(ti)])].map(k => [k, (tf[k] || 0) + (ti[k] || 0)]))), reste, O, jo, ecm, sar, rsc, A, goutte, riz, cy, ha };
+  return { se: !!se, kcs: !!ks, J, L, dates, fin, lr, eff, V, etc, eau: J.reduce((t, x) => t + x.br, 0) * ha, B, D, lim, pMin, so, ea, fu, cP, cK, caOk, mgOk, cap, mgp, effN, fond: tf, inj: ti, tot: elt(Object.fromEntries([...new Set([...Object.keys(tf), ...Object.keys(ti)])].map(k => [k, (tf[k] || 0) + (ti[k] || 0)]))), reste, O, jo, ecm, sar, rsc, A, goutte, riz, cy, ha };
 }
