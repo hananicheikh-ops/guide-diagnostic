@@ -14,6 +14,10 @@ export const BORNES = {
   "eau.ce": [.01, 15, "dS/m", "Salinité de l'eau (CE)", "ملوحة الماء (CE)"], "eau.ph": [4, 11, "", "pH de l'eau", "pH الماء"], "eau.ca": [0, 1500, "mg/L", "Calcium de l'eau", "كالسيوم الماء"], "eau.mg": [0, 1000, "mg/L", "Magnésium de l'eau", "مغنيسيوم الماء"], "eau.na": [0, 4000, "mg/L", "Sodium de l'eau", "صوديوم الماء"], "eau.k": [0, 300, "mg/L", "Potassium de l'eau", "بوتاسيوم الماء"],
   "eau.hco3": [0, 2000, "mg/L", "Bicarbonates de l'eau", "بيكربونات الماء"], "eau.cl": [0, 6000, "mg/L", "Chlorures de l'eau", "كلوريدات الماء"], "eau.so4": [0, 5000, "mg/L", "Sulfates de l'eau", "كبريتات الماء"], "eau.no3": [0, 500, "mg/L", "Nitrates de l'eau", "نترات الماء"], "eau.b": [0, 30, "mg/L", "Bore de l'eau", "بور الماء"],
 };
+// Rendement maximum accepté et rendement de chaque conduite (petite, équipée, intensive) ; valeurs propres à la serre quand elles existent.
+const serre = p => p.ab === "s";
+export const maxiY = (g, p) => (serre(p) && g.yms) || g.ym;
+export const niveaux = (g, p) => (serre(p) && g.nis) || g.ni || null;
 const fini = v => typeof v === "number" && Number.isFinite(v);
 // Valeurs ramenées à une seule unité : mg/L pour l'eau, mg/kg (élément pur) pour le sol.
 export function normal(p) {
@@ -33,7 +37,7 @@ export function verifie(p, e, z, G) {
   if (!/^\d{4}-\d\d-\d\d$/.test(p.d || "") || isNaN(Date.parse(p.d))) E.push(["Indiquez la date de plantation ou de semis.", "حدد تاريخ الغرس أو البذر."]);
   const req = { ha: ["Indiquez la surface.", "حدد المساحة."], y: ["Indiquez le rendement visé.", "حدد المردود المستهدف."], cy: ["Indiquez la durée du cycle.", "حدد مدة الدورة."] };
   for (const k in req) if (!fini(p[k])) E.push(req[k]);
-  if (g && fini(p.y) && (p.y <= 0 || p.y > g.ym)) E.push([`Rendement visé : entrez une valeur entre 0 et ${n(g.ym)} t/ha pour cette culture.`, `المردود المستهدف: أدخل قيمة بين 0 و ${n(g.ym)} طن/هكتار لهذه الزراعة.`]);
+  if (g && fini(p.y) && (p.y <= 0 || p.y > maxiY(g, p))) E.push([`Rendement visé : entrez une valeur entre 0 et ${n(maxiY(g, p))} t/ha pour cette culture.`, `المردود المستهدف: أدخل قيمة بين 0 و ${n(maxiY(g, p))} طن/هكتار لهذه الزراعة.`]);
   const cr = g && e ? cycle(e, g) : null;
   if (cr && fini(p.cy) && (p.cy < .6 * cr || p.cy > 2 * cr)) E.push([`Durée du cycle : entrez une valeur entre ${Math.ceil(.6 * cr)} et ${2 * cr} jours pour cette culture.`, `مدة الدورة: أدخل قيمة بين ${Math.ceil(.6 * cr)} و ${2 * cr} يوما لهذه الزراعة.`]);
   for (const k in BORNES) {
@@ -50,7 +54,8 @@ export function stades(e, g, cy) {
 export const cycle = (e, g) => g.cy || (e.j ? e.j.reduce((a, b) => a + b) : null);
 
 export function calcule(p0, e, z, G) {
-  const p = normal(p0), g = G.c[p.c], s = p.sol, w = p.eau, A = [], cy = Math.round(p.cy), ha = p.ha, goutte = p.irr === "g", riz = !!e.r;
+  const p = normal(p0), g0 = G.c[p.c], g = serre(p) && g0.ds ? { ...g0, nm: g0.ds[0], km: g0.ds[1] } : g0, // sous serre : doses maximales propres, si publiées
+    int = p.nv === "i", s = p.sol, w = p.eau, A = [], cy = Math.round(p.cy), ha = p.ha, goutte = p.irr === "g", riz = !!e.r;
   const al = (n, f, a) => A.push({ n, f, a }), nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
   const av = new Set((p.pr || Object.keys(G.pr).filter(k => !G.pr[k].o)).filter(k => G.pr[k])), npk0 = av.has("npk");
   if (riz) { av.delete("can"); av.delete("kno"); av.delete("npk"); } // rizière inondée : pas d'engrais nitrique, l'azote s'y perd (IFA)
@@ -189,7 +194,7 @@ export function calcule(p0, e, z, G) {
   const NM = { N: ["azote", "الآزوت"], P: ["phosphore (P₂O₅)", "الفوسفور (P₂O₅)"], K: ["potasse (K₂O)", "البوتاس (K₂O)"], Ca: ["calcium (CaO)", "الكالسيوم (CaO)"], Mg: ["magnésium (MgO)", "المغنيسيوم (MgO)"] };
   for (const k in reste) if (reste[k] * ha > Math.max(.05, .03 * D[k] * ha)) al(k === "Ca" ? "i" : "o", `Il manque ${nf(reste[k])} kg/ha de ${NM[k][0]} : ${k === "Ca" ? "en apporter plus donnerait trop d'azote. Le sol en fournit le plus souvent ; du gypse avant plantation peut compléter." : "les engrais cochés ne suffisent pas. Cochez un autre engrais."}`, `ينقص ${nf(reste[k])} كغ/هكتار من ${NM[k][1]}: ${k === "Ca" ? "زيادته تعطي آزوتا أكثر من اللازم. التربة توفره غالبا، ويمكن إكماله بالجبس قبل الغرس." : "الأسمدة المختارة لا تكفي. اختر سمادا آخر."}`);
   if (!g.fx && lim.N || lim.K && !gc) { const f = [], a = []; if (lim.N && !g.fx) { f.push(`${nf(lim.N, 0)} kg/ha d'azote (limite : ${nf(g.nm, 0)})`); a.push(`${nf(lim.N, 0)} كغ/هكتار من الآزوت (الحد: ${nf(g.nm, 0)})`); } if (lim.K && !gc) { f.push(`${nf(lim.K, 0)} kg/ha de potasse (limite : ${nf(g.km, 0)})`); a.push(`${nf(lim.K, 0)} كغ/هكتار من البوتاس (الحد: ${nf(g.km, 0)})`); }
-    al("o", `Rendement visé élevé : il faudrait ${f.join(" et ")}. Le calcul s'arrête au haut des doses conseillées. Entrez un rendement déjà obtenu dans votre zone.`, `المردود المستهدف مرتفع: يلزم ${a.join(" و ")}. يتوقف الحساب عند أعلى الجرعات الموصى بها. أدخل مردودا سبق تحقيقه في منطقتك.`); }
+    al("o", `Rendement visé élevé : il faudrait ${f.join(" et ")}. Le calcul s'arrête au haut des doses conseillées. ${int ? "En culture intensive, la plante a souvent besoin de moins d'éléments par tonne : suivez la culture avec des analyses de feuilles." : "Entrez un rendement déjà obtenu dans votre zone."}`, `المردود المستهدف مرتفع: يلزم ${a.join(" و ")}. يتوقف الحساب عند أعلى الجرعات الموصى بها. ${int ? "في الزراعة المكثفة تحتاج النبتة غالبا عناصر أقل لكل طن: تابع الزراعة بتحاليل الأوراق." : "أدخل مردودا سبق تحقيقه في منطقتك."}`); }
   if (![s.p, s.k].every(fini)) al("o", "Phosphore ou potassium du sol non saisi. Pour le phosphore, le calcul prend la dose d'un sol pauvre ; pour la potasse, ce que la récolte emporte. Une analyse du sol peut réduire la dépense.", "لم يدخل فوسفور أو بوتاسيوم التربة. للفوسفور يأخذ الحساب جرعة تربة فقيرة، وللبوتاس ما تأخذه الغلة. تحليل التربة قد يخفض التكلفة.");
   if (npk0) { if (riz) al("i", "NPK non utilisé pour le riz : une partie de son azote se perd dans l'eau de la rizière. Le calcul garde le DAP et l'urée.", "لا يستعمل NPK للأرز: يضيع جزء من آزوته في ماء الحقل. يحتفظ الحساب بـ DAP واليوريا.");
     else if (fond.npk) al("i", `NPK 15-15-15 : à mélanger au sol ou à épandre${goutte ? ", jamais dans la cuve du goutte-à-goutte : il bouche les goutteurs" : ""}.${p.c === "fraise" || mq("cl") >= 4 || s.ce > 2 ? " Prenez un NPK à base de sulfate, sans chlore." : ""}`, `NPK 15-15-15: يخلط بالتربة أو ينثر${goutte ? "، ولا يوضع أبدا في خزان التنقيط لأنه يسد النقاطات" : ""}.${p.c === "fraise" || mq("cl") >= 4 || s.ce > 2 ? " اختر NPK من نوع الكبريتات، دون كلور." : ""}`); }
