@@ -20,6 +20,7 @@ export const maxiY = (g, p) => (serre(p) && g.yms) || g.ym;
 export const niveaux = (g, p) => (serre(p) && g.nis) || g.ni || null;
 const fini = v => typeof v === "number" && Number.isFinite(v);
 // Valeurs ramenées à une seule unité : mg/L pour l'eau, mg/kg (élément pur) pour le sol.
+export const FMAX = 10; // t/ha de fumier déduites au plus
 export function normal(p) {
   const s = { ...(p.sol || {}) }, w = { ...(p.eau || {}) };
   if (p.eau?.u === "meq") for (const x in EQ) if (fini(w[x])) w[x] *= EQ[x];
@@ -85,7 +86,8 @@ export function calcule(p0, e, z, G) {
 
   /* ---------- Besoins et réserves (kg/ha) ---------- */
   const B = { N: (g.n || 0) * p.y, P: (g.p || 0) * p.y, K: (g.k || 0) * p.y, Mg: (g.mg || 0) * p.y, Ca: (g.ca || 0) * p.y };
-  const fu = { N: (p.fum || 0) * G.fu.n, P: (p.fum || 0) * G.fu.p, K: (p.fum || 0) * G.fu.k };
+  // Fumier : ses éléments se libèrent lentement et sa teneur varie beaucoup. Au-delà de FMAX t/ha, il améliore le sol mais n'est plus déduit des engrais.
+  const fm = Math.min(p.fum || 0, FMAX), fu = { N: fm * G.fu.n, P: fm * G.fu.p, K: fm * G.fu.k };
   const ea = { N: (w.no3 || 0) * .2259 * V / 1000, K: (w.k || 0) * 1.2046 * V / 1000, Ca: (w.ca || 0) * 1.3992 * V / 1000, Mg: (w.mg || 0) * 1.6583 * V / 1000 };
   const so = { N: (s.nmin || 0) * KGPPM }, effN = riz ? .45 : goutte ? .75 : .6;
   const gc = g.kf || g.lg, cl = (v, a, b, h = 2 * b) => !fini(v) ? "x" : v < a ? "f" : v <= b ? "m" : v <= h ? "e" : "t", F = { x: 1, f: 1.5, m: 1, e: .5, t: 0 }, FP = { x: 1, f: 1, m: .5, e: 0, t: 0 }, lim = {}, FK = { x: 1, f: 1.3, m: 1, e: .5, t: 0 };
@@ -196,6 +198,7 @@ export function calcule(p0, e, z, G) {
   if (!g.fx && lim.N || lim.K && !gc) { const f = [], a = []; if (lim.N && !g.fx) { f.push(`${nf(lim.N, 0)} kg/ha d'azote (limite : ${nf(g.nm, 0)})`); a.push(`${nf(lim.N, 0)} كغ/هكتار من الآزوت (الحد: ${nf(g.nm, 0)})`); } if (lim.K && !gc) { f.push(`${nf(lim.K, 0)} kg/ha de potasse (limite : ${nf(g.km, 0)})`); a.push(`${nf(lim.K, 0)} كغ/هكتار من البوتاس (الحد: ${nf(g.km, 0)})`); }
     al("o", `Rendement visé élevé : il faudrait ${f.join(" et ")}. Le calcul s'arrête au haut des doses conseillées. ${int ? "En culture intensive, la plante a souvent besoin de moins d'éléments par tonne : suivez la culture avec des analyses de feuilles." : "Entrez un rendement déjà obtenu dans votre zone."}`, `المردود المستهدف مرتفع: يلزم ${a.join(" و ")}. يتوقف الحساب عند أعلى الجرعات الموصى بها. ${int ? "في الزراعة المكثفة تحتاج النبتة غالبا عناصر أقل لكل طن: تابع الزراعة بتحاليل الأوراق." : "أدخل مردودا سبق تحقيقه في منطقتك."}`); }
   if (![s.p, s.k].every(fini)) al("o", "Phosphore ou potassium du sol non saisi. Pour le phosphore, le calcul prend la dose d'un sol pauvre ; pour la potasse, ce que la récolte emporte. Une analyse du sol peut réduire la dépense.", "لم يدخل فوسفور أو بوتاسيوم التربة. للفوسفور يأخذ الحساب جرعة تربة فقيرة، وللبوتاس ما تأخذه الغلة. تحليل التربة قد يخفض التكلفة.");
+  if (p.fum > FMAX) al("i", `Fumier : vous en apportez ${nf(p.fum)} t/ha, le calcul n'en déduit que ${FMAX} t/ha des engrais. Il se décompose lentement et sa richesse varie : le reste nourrit surtout le sol pour les cultures suivantes.`, `السماد العضوي: تضيف ${nf(p.fum)} طن/هكتار، والحساب لا يخصم من الأسمدة إلا ${FMAX} طن/هكتار. فهو يتحلل ببطء وتختلف قيمته: والباقي يغذي التربة خاصة للزراعات القادمة.`);
   if (npk0) { if (riz) al("i", "NPK non utilisé pour le riz : une partie de son azote se perd dans l'eau de la rizière. Le calcul garde le DAP et l'urée.", "لا يستعمل NPK للأرز: يضيع جزء من آزوته في ماء الحقل. يحتفظ الحساب بـ DAP واليوريا.");
     else if (fond.npk) al("i", `NPK 15-15-15 : à mélanger au sol ou à épandre${goutte ? ", jamais dans la cuve du goutte-à-goutte : il bouche les goutteurs" : ""}.${p.c === "fraise" || mq("cl") >= 4 || s.ce > 2 ? " Prenez un NPK à base de sulfate, sans chlore." : ""}`, `NPK 15-15-15: يخلط بالتربة أو ينثر${goutte ? "، ولا يوضع أبدا في خزان التنقيط لأنه يسد النقاطات" : ""}.${p.c === "fraise" || mq("cl") >= 4 || s.ce > 2 ? " اختر NPK من نوع الكبريتات، دون كلور." : ""}`); }
   A.sort((a, b) => "roi".indexOf(a.n) - "roi".indexOf(b.n));

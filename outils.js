@@ -1,6 +1,6 @@
 // Outils du tableau de bord (administrateurs) : fertigation et irrigation, phytosanitaires.
-import { calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES } from "./ferti.js?v=52";
-import { programme, creneaux } from "./prog.js?v=52";
+import { calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES, FMAX } from "./ferti.js?v=53";
+import { programme, creneaux } from "./prog.js?v=53";
 const $ = i => document.getElementById(i);
 let X, esc, AR, t, cur = null, res = null, L = {}, chargees = false, phy = { c: "", f: "", d: "", dp: "", cy: "", pl: "", vue: "" };
 const nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -68,7 +68,7 @@ function form() {
     ${sel("tx", t("Type de sol", "نوع التربة"), [["s", t("Sableux", "رملية")], ["l", t("Limoneux", "طميية")], ["a", t("Argileux", "طينية")]])}
     ${sel("irr", t("Irrigation", "الري"), [["g", t("Goutte-à-goutte", "بالتنقيط")], ["r", t("Raie ou bassin", "خطوط أو أحواض")]])}
     ${num("deb", t("Débit de l'installation (facultatif)", "تدفق التجهيز (اختياري)"), "m³/h")}
-    ${num("fum", t("Fumier de bovins apporté avant plantation", "سماد الأبقار المضاف قبل الغرس"), "t/ha")}
+    ${num("fum", t("Fumier de bovins apporté avant plantation", "سماد الأبقار المضاف قبل الغرس"), "t/ha", t(`Au-delà de ${FMAX} t/ha, il n'est plus déduit des engrais`, `فوق ${FMAX} طن/هكتار لا يخصم من الأسمدة`))}
   </div></fieldset>
   <fieldset><legend>${t("Analyse du sol", "تحليل التربة")}</legend><p class="small">${t("Laissez vide ce qui n'a pas été analysé. Recopiez les chiffres du laboratoire et choisissez son unité.", "اترك فارغا ما لم يحلل. انقل أرقام المختبر واختر وحدته.")}</p><div class="fg">
     ${SOL.map(k => an("sol", k)).join("")}
