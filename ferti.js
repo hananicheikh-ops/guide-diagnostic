@@ -81,16 +81,19 @@ export function calcule(p0, e, z, G) {
   const fu = { N: (p.fum || 0) * G.fu.n, P: (p.fum || 0) * G.fu.p, K: (p.fum || 0) * G.fu.k };
   const ea = { N: (w.no3 || 0) * .2259 * V / 1000, K: (w.k || 0) * 1.2046 * V / 1000, Ca: (w.ca || 0) * 1.3992 * V / 1000, Mg: (w.mg || 0) * 1.6583 * V / 1000 };
   const so = { N: (s.nmin || 0) * KGPPM }, effN = riz ? .45 : goutte ? .75 : .6;
-  const cl = (v, a, b) => !fini(v) ? "x" : v < a ? "f" : v <= b ? "m" : v <= 2 * b ? "e" : "t", F = { x: 1, f: 1.5, m: 1, e: .5, t: 0 }, FK = { x: 1, f: 1.3, m: 1, e: .5, t: 0 };
-  const cP = cl(s.p, 4.5, 11), cK = cl(s.k, 48, 125), D = {};
+  const gc = g.kf || g.lg, cl = (v, a, b, h = 2 * b) => !fini(v) ? "x" : v < a ? "f" : v <= b ? "m" : v <= h ? "e" : "t", F = { x: 1, f: 1.5, m: 1, e: .5, t: 0 }, FP = { x: 1, f: 1, m: .5, e: 0, t: 0 }, lim = {}, FK = { x: 1, f: 1.3, m: 1, e: .5, t: 0 };
+  // Phosphore Olsen : les légumes demandent un sol plus riche que les céréales et le niébé.
+  const cP = gc ? cl(s.p, 4.5, 11) : cl(s.p, 11, 20, 30), cK = cl(s.k, 48, 125), D = {};
   // Azote : besoin / efficacité, moins ce que donnent le sol, l'eau et le fumier (manuel IFA).
   if (g.lg) { B.N = g.lg; D.N = Math.max(0, g.lg - so.N - ea.N - fu.N); }
-  else { D.N = Math.max(0, Math.max(0, B.N - (g.sn || 0)) / effN - so.N - ea.N - fu.N); if (g.nm) D.N = Math.min(D.N, g.nm); }
-  D.P = Math.max(0, B.P * F[cP] - fu.P); D.K = Math.max(0, B.K * FK[cK] - ea.K - fu.K); if (g.km) D.K = Math.min(D.K, g.km);
+  else { D.N = Math.max(0, Math.max(0, B.N - (g.sn || 0)) / effN - so.N - ea.N - fu.N); if (g.nm && D.N > g.nm) { lim.N = D.N; D.N = g.nm; } }
+  // Phosphore : le sol en bloque une grande partie. En sol pauvre ou non analysé, au moins la dose conseillée (pr), la moitié en sol moyen.
+  const pMin = (g.pr || 0) * Math.min(1, p.y / g.y) * FP[cP];
+  D.P = Math.max(0, Math.max(B.P * F[cP], pMin) - fu.P); D.K = Math.max(0, B.K * FK[cK] - ea.K - fu.K); if (g.km && D.K > g.km) { lim.K = D.K; D.K = g.km; }
   const pc = (v, q) => fini(v) && s.cec ? v / q / s.cec * 100 : null, cap = pc(s.ca, 200.4), mgp = pc(s.mg, 121.5);
   // Calcium et magnésium : le sol suffit au-dessus de 25 % et 4 % de la CEC (FAO), ou quand il est calcaire (pH ≥ 7,5) pour le calcium.
   // Céréales et niébé : calcium et magnésium seulement si l'analyse du sol montre un manque.
-  const gc = g.kf || g.lg, caOk = cap != null ? cap >= 25 : gc || s.ph >= 7.5, mgOk = mgp != null ? mgp >= 4 : !!gc;
+  const caOk = cap != null ? cap >= 25 : gc || s.ph >= 7.5, mgOk = mgp != null ? mgp >= 4 : !!gc;
   D.Ca = caOk ? 0 : Math.max(0, B.Ca - ea.Ca); D.Mg = mgOk ? 0 : Math.max(0, B.Mg - ea.Mg);
 
   /* ---------- Avant plantation : 20 % de N et K, tout le phosphore (ou rien si injecté) ---------- */
@@ -171,12 +174,14 @@ export function calcule(p0, e, z, G) {
   if (fini(s.ce) && e.e) { const P = [0, 10, 25, 50]; let q = s.ce <= e.e[0] ? 0 : 50; for (let i = 0; i < 3; i++) if (s.ce > e.e[i] && s.ce <= e.e[i + 1]) q = P[i] + (P[i + 1] - P[i]) * (s.ce - e.e[i]) / (e.e[i + 1] - e.e[i]);
     if (q >= 1) al(q >= 25 ? "r" : "o", `Sol salé (CEe ${nf(s.ce)} dS/m) : perte de rendement attendue ${s.ce > e.e[3] ? "de plus de 50" : "d'environ " + nf(q, 0)} %. Un lessivage avant plantation est à prévoir.`, `تربة مالحة (CEe ${nf(s.ce)} dS/m): نقص متوقع في المردود ${s.ce > e.e[3] ? "أكثر من 50" : "حوالي " + nf(q, 0)} %. يلزم غسل التربة قبل الغرس.`); }
   if (fini(s.mo) && s.mo / 1.724 < .5) al("o", `Sol pauvre en matière organique (${nf(s.mo)} %) : apportez du fumier bien décomposé.`, `تربة فقيرة بالمادة العضوية (${nf(s.mo)} %): أضف سمادا عضويا متحللا جيدا.`);
-  if (ecm > .5) al("o", `Les engrais ajoutent jusqu'à ${nf(ecm, 2)} dS/m à l'eau, au-dessus du repère de 0,5 (FAO). ${p.fq > 1 ? "Fertilisez plus souvent, à plus petites doses." : "Vérifiez le rendement visé et surveillez la salinité du sol."}`, `الأسمدة تضيف حتى ${nf(ecm, 2)} dS/m إلى الماء، فوق المرجع 0,5 (الفاو). ${p.fq > 1 ? "سمد أكثر تواترا وبجرعات أصغر." : "تحقق من المردود المستهدف وراقب ملوحة التربة."}`);
+  if (ecm > .5) al(ecm > 1.5 ? "r" : "o", `Les engrais ajoutent jusqu'à ${nf(ecm, 2)} dS/m à l'eau, au-dessus du repère de 0,5 (FAO). ${p.fq > 1 ? "Fertilisez plus souvent, à plus petites doses." : "Vérifiez le rendement visé et surveillez la salinité du sol."}`, `الأسمدة تضيف حتى ${nf(ecm, 2)} dS/m إلى الماء، فوق المرجع 0,5 (الفاو). ${p.fq > 1 ? "سمد أكثر تواترا وبجرعات أصغر." : "تحقق من المردود المستهدف وراقب ملوحة التربة."}`);
   if (e.T) { const ms = [...new Set(J.map(x => x.m))].filter(m => (z.tn[m] + z.tx[m]) / 2 > e.T[3]); if (ms.length) al("r", "Une partie du cycle tombe dans des mois trop chauds pour cette culture dans cette zone : changez la date de plantation.", "جزء من الدورة يقع في أشهر حارة جدا لهذه الزراعة في هذه المنطقة: غير تاريخ الغرس."); }
   const NM = { N: ["azote", "الآزوت"], P: ["phosphore (P₂O₅)", "الفوسفور (P₂O₅)"], K: ["potasse (K₂O)", "البوتاس (K₂O)"], Ca: ["calcium (CaO)", "الكالسيوم (CaO)"], Mg: ["magnésium (MgO)", "المغنيسيوم (MgO)"] };
   for (const k in reste) if (reste[k] * ha > Math.max(.05, .03 * D[k] * ha)) al(k === "Ca" ? "i" : "o", `Il manque ${nf(reste[k])} kg/ha de ${NM[k][0]} : ${k === "Ca" ? "en apporter plus donnerait trop d'azote. Le sol en fournit le plus souvent ; du gypse avant plantation peut compléter." : "les engrais cochés ne suffisent pas. Cochez un autre engrais."}`, `ينقص ${nf(reste[k])} كغ/هكتار من ${NM[k][1]}: ${k === "Ca" ? "زيادته تعطي آزوتا أكثر من اللازم. التربة توفره غالبا، ويمكن إكماله بالجبس قبل الغرس." : "الأسمدة المختارة لا تكفي. اختر سمادا آخر."}`);
-  if (![s.p, s.k].every(fini)) al("o", "Phosphore ou potassium du sol non saisi : le calcul remplace seulement ce que la récolte emporte.", "لم يدخل فوسفور أو بوتاسيوم التربة: يعوض الحساب فقط ما تأخذه الغلة.");
+  if (!g.fx && lim.N || lim.K && !gc) { const f = [], a = []; if (lim.N && !g.fx) { f.push(`${nf(lim.N, 0)} kg/ha d'azote (limite : ${nf(g.nm, 0)})`); a.push(`${nf(lim.N, 0)} كغ/هكتار من الآزوت (الحد: ${nf(g.nm, 0)})`); } if (lim.K && !gc) { f.push(`${nf(lim.K, 0)} kg/ha de potasse (limite : ${nf(g.km, 0)})`); a.push(`${nf(lim.K, 0)} كغ/هكتار من البوتاس (الحد: ${nf(g.km, 0)})`); }
+    al("o", `Rendement visé élevé : il faudrait ${f.join(" et ")}. Le calcul s'arrête au haut des doses conseillées. Entrez un rendement déjà obtenu dans votre zone.`, `المردود المستهدف مرتفع: يلزم ${a.join(" و ")}. يتوقف الحساب عند أعلى الجرعات الموصى بها. أدخل مردودا سبق تحقيقه في منطقتك.`); }
+  if (![s.p, s.k].every(fini)) al("o", "Phosphore ou potassium du sol non saisi. Pour le phosphore, le calcul prend la dose d'un sol pauvre ; pour la potasse, ce que la récolte emporte. Une analyse du sol peut réduire la dépense.", "لم يدخل فوسفور أو بوتاسيوم التربة. للفوسفور يأخذ الحساب جرعة تربة فقيرة، وللبوتاس ما تأخذه الغلة. تحليل التربة قد يخفض التكلفة.");
   A.sort((a, b) => "roi".indexOf(a.n) - "roi".indexOf(b.n));
 
-  return { J, L, dates, fin, lr, eff, V, etc, eau: J.reduce((t, x) => t + x.br, 0) * ha, B, D, so, ea, fu, cP, cK, caOk, mgOk, cap, mgp, effN, fond: tf, inj: ti, tot: elt(Object.fromEntries([...new Set([...Object.keys(tf), ...Object.keys(ti)])].map(k => [k, (tf[k] || 0) + (ti[k] || 0)]))), reste, O, jo, ecm, sar, rsc, A, goutte, riz, cy, ha };
+  return { J, L, dates, fin, lr, eff, V, etc, eau: J.reduce((t, x) => t + x.br, 0) * ha, B, D, lim, pMin, so, ea, fu, cP, cK, caOk, mgOk, cap, mgp, effN, fond: tf, inj: ti, tot: elt(Object.fromEntries([...new Set([...Object.keys(tf), ...Object.keys(ti)])].map(k => [k, (tf[k] || 0) + (ti[k] || 0)]))), reste, O, jo, ecm, sar, rsc, A, goutte, riz, cy, ha };
 }
