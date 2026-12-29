@@ -1,11 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=54";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=55";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=54";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=54";
-import { initOutils, fermeOutils } from "./outils.js?v=54";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=55";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=55";
+import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=55";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -231,10 +231,10 @@ function eauHtml() {
   <div><h5>${t("Température", "الحرارة")}</h5><p><b class="eaun">${u(e.T[0] + " – " + e.T[1] + " °C")}</b><br>${t("température idéale (moyenne du jour et de la nuit)", "الحرارة المثالية (متوسط النهار والليل)")}</p><p>${t("Limites supportées :", "الحدود المحتملة:")} ${u(e.T[2] + " – " + e.T[3] + " °C")}</p>${e.nt ? `<p>${esc((AR && e.nta) || e.nt)}</p>` : ""}</div>
   <div>${engrais(e.F)}</div></div>
   <h4>${t("Selon la zone et le mois", "حسب المنطقة والشهر")}</h4>
-  <div class="eaus"><span><label for="eauZ">${t("Zone", "المنطقة")}</label><select id="eauZ">${z.map(x => `<option value="${esc(x.id)}"${x.id === id ? " selected" : ""}>${esc((AR && x.na) || x.n)}</option>`).join("")}</select></span><span><label for="eauM">${t("Mois", "الشهر")}</label><select id="eauM">${[...Array(12).keys()].map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></span></div>
+  <div class="eaus"><span><label for="eauZ">${t("Zone", "المنطقة")}</label><select id="eauZ">${z.map(x => `<option value="${esc(x.id)}"${x.id === id ? " selected" : ""}>${esc(nomZone(x, AR))}</option>`).join("")}</select></span><span><label for="eauM">${t("Mois", "الشهر")}</label><select id="eauM">${[...Array(12).keys()].map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></span></div>
   <div id="eauT"></div>
   <p class="small">${t("Estimation calculée, à ajuster sur le terrain (un écart de 20 % ou plus est possible). La pluie n'est pas déduite : baissez l'apport après une pluie et contrôlez l'humidité du sol à la main. Les doses d'engrais sont des fourchettes générales : une analyse de sol permet de les réduire. Les seuils de sel supposent un sol bien drainé et 15 à 20 % d'eau en plus pour lessiver les sels ; si votre eau est salée, ajoutez cette part.", "تقدير محسوب يجب ضبطه في الحقل (قد يبلغ الفرق 20 % أو أكثر). المطر غير مخصوم: خفض الكمية بعد المطر وراقب رطوبة التربة باليد. جرعات السماد نطاقات عامة: يسمح تحليل التربة بتخفيضها. تفترض عتبات الملح تربة جيدة الصرف و15 إلى 20 % ماء إضافيا لغسل الأملاح؛ إذا كان ماؤك مالحا فأضف هذه الكمية.")}</p>
-  <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP et calendriers culturaux ; climat 2001-2020 : NASA POWER.", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP والتقاويم الزراعية؛ المناخ 2001-2020: NASA POWER.")}</p></details>`;
+  <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP et calendriers culturaux ; climat 2001-2020 : NASA POWER ; Madagascar : normales 1991-2020 des stations (NOAA, OMM).", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP والتقاويم الزراعية؛ المناخ 2001-2020: NASA POWER؛ مدغشقر: معدلات المحطات 1991-2020 (NOAA، OMM).")}</p></details>`;
 }
 const fourch = (v, un) => `<bdi dir="ltr" class="nw">${v[0] === v[1] ? nf(v[0]) : nf(v[0]) + " – " + nf(v[1])}</bdi> ${un}`;
 function engrais(f) {
@@ -250,13 +250,16 @@ function climat(e, z) {
   const N = [t("Plus frais que l'idéal", "أبرد من المثالي"), t("Température idéale", "حرارة مثالية"), t("Plus chaud que l'idéal", "أحر من المثالي"), t("Trop chaud", "حار جدا")], m = +$("eauM").value;
   return `<h5>${t("Température de la zone", "حرارة المنطقة")}</h5><ul>${[1, 0, 2, 3].filter(i => g[i].length).map(i => `<li><b>${N[i]}</b>${t(" : ", ": ")}${g[i].length === 12 ? t("toute l'année", "طوال السنة") : suite(g[i]).map(ms).join(t(", ", "، "))}</li>`).join("")}</ul><p class="small">${t("En", "في")} ${ms(m)}${t(" : ", ": ")}${t("nuit", "الليل")} <bdi dir="ltr">${z.tn[m]} °C</bdi>${t(", jour", "، النهار")} <bdi dir="ltr">${z.tx[m]} °C</bdi> ${t("en moyenne.", "في المتوسط.")}</p>`;
 }
+const VOIS = { g1: ["g2"], g2: ["g1", "g6"], g4: [], g6: ["g2", "g10"], g7: ["g1"], g10: ["g6"] }; // Madagascar : zones de climat proche
 function semis(e, z) {
   const t = (a, b) => AR ? b : a, h = `<h5>${t("Calendrier de semis", "تقويم البذر")}</h5>`;
+  if (z.p === "MG" && ![z.s, ...(VOIS[z.s] || [])].some(c => e.S?.some(x => x.z === c))) return h + `<p>${t("La FAO ne donne pas de calendrier pour cette culture dans cette région de Madagascar : choisissez les mois à température idéale ci-dessus et évitez les mois les plus pluvieux.", "لا تعطي الفاو تقويما لهذه الزراعة في هذه الجهة من مدغشقر: اختر الأشهر ذات الحرارة المثالية أعلاه وتجنب الأشهر الأكثر مطرا.")}</p>`;
   if (!e.S) return h + `<p>${t("Pas de calendrier sahélien trouvé pour cette culture : choisissez les mois à température idéale ci-dessus.", "لم نجد تقويما ساحليا لهذه الزراعة: اختر الأشهر ذات الحرارة المثالية أعلاه.")}</p>`;
-  const o = c => e.S.filter(x => x.z === c), NZ = { f: ["zone du fleuve", "منطقة النهر"], m: ["zone maritime", "المنطقة البحرية"], s: ["zone sahélienne", "منطقة الساحل"], sn: ["vallée du fleuve, rive sénégalaise", "وادي النهر، الضفة السنغالية"], ml: ["zone sahélienne du Mali", "منطقة الساحل في مالي"] };
-  let c = z.s, l = o(c); const direct = l.length; if (!l.length) { c = ["f", "sn", "ml", "s"].find(k => o(k).length); l = o(c); }
+  const o = c => e.S.filter(x => x.z === c), NZ = { f: ["zone du fleuve", "منطقة النهر"], m: ["zone maritime", "المنطقة البحرية"], s: ["zone sahélienne", "منطقة الساحل"], sn: ["vallée du fleuve, rive sénégalaise", "وادي النهر، الضفة السنغالية"], ml: ["zone sahélienne du Mali", "منطقة الساحل في مالي"],
+    g1: ["zone Nord", "منطقة الشمال"], g2: ["zone Nord-Ouest", "منطقة الشمال الغربي"], g4: ["Hautes Terres", "المرتفعات"], g6: ["zone Centre-Ouest", "منطقة الوسط الغربي"], g7: ["zone Nord-Est", "منطقة الشمال الشرقي"], g10: ["zone Sud et Sud-Ouest", "منطقة الجنوب والجنوب الغربي"] };
+  let c = z.s, l = o(c); const direct = l.length, nc = z.p === "MG" ? [e.ng, e.nga] : [e.nc, e.nca]; if (!l.length) { c = (z.p === "MG" ? VOIS[z.s] : ["f", "sn", "ml", "s"]).find(k => o(k).length); l = o(c); }
   const d = v => { const [j, m] = v.split("/"); return new Date(2024, m - 1, j).toLocaleDateString(AR ? "ar-MR-u-nu-latn" : "fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, AR ? "1 " : "1er "); };
-  return h + `<ul>${l.map(x => `<li>${x.an ? `<b>${t("Toute l'année", "طوال السنة")}</b>` : `${t("Du", "من")} <b>${d(x.a)}</b> ${t("au", "إلى")} <b>${d(x.b)}</b>`} · ${t("cycle de", "دورة من")} ${fourch(x.c, t("jours", "يوما"))}</li>`).join("")}</ul>${direct ? "" : `<p>${t("La FAO ne donne pas de date pour votre zone : ces dates viennent d'une zone voisine", "لا تعطي الفاو تواريخ لمنطقتكم: هذه التواريخ من منطقة مجاورة")} (${NZ[c][AR ? 1 : 0]}).</p>`}${e.nc ? `<p>${esc((AR && e.nca) || e.nc)}</p>` : ""}<p class="small">${direct ? `${t("Calendrier FAO, Mauritanie", "تقويم الفاو، موريتانيا")} (${NZ[c][AR ? 1 : 0]}). ` : ""}${e.rp ? t("Il s'agit du semis en pépinière, avant le repiquage.", "المقصود هو البذر في المشتل قبل الشتل.") : ""}</p>`;
+  return h + `<ul>${l.map(x => `<li>${x.an ? `<b>${t("Toute l'année", "طوال السنة")}</b>` : `${t("Du", "من")} <b>${d(x.a)}</b> ${t("au", "إلى")} <b>${d(x.b)}</b>`}${x.c ? ` · ${t("cycle de", "دورة من")} ${fourch(x.c, t("jours", "يوما"))}` : ""}</li>`).join("")}</ul>${direct ? "" : `<p>${t("La FAO ne donne pas de date pour votre zone : ces dates viennent d'une zone voisine", "لا تعطي الفاو تواريخ لمنطقتكم: هذه التواريخ من منطقة مجاورة")} (${NZ[c][AR ? 1 : 0]}).</p>`}${nc[0] ? `<p>${esc((AR && nc[1]) || nc[0])}</p>` : ""}<p class="small">${direct ? `${t("Calendrier FAO,", "تقويم الفاو،")} ${PAYS[z.p || "MR"][AR ? 1 : 0]} (${NZ[c][AR ? 1 : 0]}). ` : ""}${e.rp ? t("Il s'agit du semis en pépinière, avant le repiquage.", "المقصود هو البذر في المشتل قبل الشتل.") : ""}</p>`;
 }
 // Nombre de jours entre deux arrosages ; réserve du sol : 80 mm/m (sable), 155 mm/m (limon ou argile).
 function freq(e, st, o) {
@@ -265,20 +268,25 @@ function freq(e, st, o) {
   const j = (w, z, au) => { const n = Math.floor(Math.min(.8, Math.max(.1, p + .04 * (5 - w))) * au * z / w); return n < 1 ? t("1 à 2 fois par jour", "1 إلى 2 مرة يوميا") : n === 1 ? t("chaque jour", "كل يوم") : n >= 10 ? t("tous les 10 jours ou plus", "كل 10 أيام أو أكثر") : AR ? (n === 2 ? "كل يومين" : `كل ${n} أيام`) : `tous les ${n} jours`; };
   return `<table class="frq"><thead><tr><th>${t("Stade", "المرحلة")}</th><th>${t("Sol sableux", "تربة رملية")}</th><th>${t("Sol limoneux ou argileux", "تربة طميية أو طينية")}</th></tr></thead><tbody>${st.map(([n, k], i) => `<tr><td><b>${n}</b></td><td>${j(o * k, Z[i], 80)}</td><td>${j(o * k, Z[i], 155)}</td></tr>`).join("")}</tbody></table><p class="small">${t("Délai maximal entre deux arrosages en raie ou bassin. Apportez à chaque fois la quantité du jour multipliée par le nombre de jours. En goutte-à-goutte, arrosez plus souvent, car seule une partie du sol est mouillée.", "أقصى مدة بين ريتين بالخطوط أو الأحواض. أعط في كل مرة كمية اليوم مضروبة في عدد الأيام. بالتنقيط، اسق أكثر، لأن جزءا فقط من التربة يبتل.")}</p>`;
 }
+function pluie(z, m, w) { // pluie moyenne du mois, comparée au besoin en pleine végétation
+  const t = (a, b) => AR ? b : a, j = z.r[m] / 30.4;
+  return `<h5>${t("Pluie de la zone", "أمطار المنطقة")}</h5><p>${t("En moyenne", "في المتوسط")} <b><bdi dir="ltr">${nf(z.r[m], 0)} mm</bdi></b> ${t("ce mois-ci, soit", "هذا الشهر، أي")} <bdi dir="ltr">${nf(j)} mm</bdi> ${t("par jour.", "في اليوم.")} ${j >= w ? t("C'est plus que le besoin de la culture : arrosez seulement pendant les périodes sèches et drainez la parcelle.", "هذا أكثر من حاجة الزراعة: اسق في الفترات الجافة فقط وصرف ماء الحقل.") : j >= w / 3 ? t("Une partie du besoin est couverte : baissez l'arrosage après chaque pluie.", "يغطي جزءا من الحاجة: خفض الري بعد كل مطر.") : t("Trop peu pour la culture : l'irrigation est nécessaire.", "قليل جدا للزراعة: الري ضروري.")}</p>`;
+}
 function eauTable() {
   const e = Q?.E?.c?.[state.crop], b = $("eauT"); if (!e || !b) return;
   const t = (f, a) => AR ? a : f, zo = Q.E.z.find(x => x.id === $("eauZ").value), o = zo.m[+$("eauM").value], [i, p, f] = e.k;
   const st = [[t("Début", "البداية"), i], [t("Croissance", "النمو"), (i + p) / 2], [t("Pleine végétation", "ذروة النمو"), p], [t("Fin de cycle", "نهاية الدورة"), (p + f) / 2]];
   const h = e.r ? [t("Bassin inondé (m³/ha)", "حوض مغمور (م³/هكتار)")] : [t("Goutte-à-goutte (m³/ha)", "ري بالتنقيط (م³/هكتار)"), t("Raie ou bassin (m³/ha)", "خطوط أو أحواض (م³/هكتار)")];
   const L = [t("Stade", "المرحلة"), t("Besoin de la plante (L/m²)", "حاجة النبات (ل/م²)"), ...h];
-  b.innerHTML = `<div class="eaug"><div>${climat(e, zo)}</div><div>${semis(e, zo)}</div></div><h5>${t("Irrigation journalière", "الري اليومي")}</h5><table class="irr"><thead><tr>${L.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${st.map(([n, k], j) => {
+  b.innerHTML = `<div class="eaug"><div>${climat(e, zo)}</div><div>${semis(e, zo)}</div></div>${zo.r ? pluie(zo, +$("eauM").value, o * p) : ""}<h5>${t("Irrigation journalière", "الري اليومي")}</h5><table class="irr"><thead><tr>${L.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${st.map(([n, k], j) => {
     const w = o * k, q = e.r ? [(w + e.r) * 10] : [w * 10 / .9, w * 10 / .6];
     return `<tr><td><b>${n}</b>${e.j ? ` <span class="small">${e.j[j]} ${t("jours", "يوما")}</span>` : ""}</td><td>${nf(w)}</td>${q.map(v => `<td>${nf(Math.round(v), 0)}</td>`).join("")}</tr>`;
   }).join("")}</tbody></table><p class="small">${t("Quantités par jour, pour une parcelle entièrement cultivée.", "الكميات في اليوم، لحقل مزروع بالكامل.")}</p>${e.n && e.e ? `<p>${esc((AR && e.na) || e.n)}</p>` : ""}<h5>${t("Fréquence d'irrigation", "تواتر الري")}</h5>${freq(e, st, o)}`;
 }
 function bindEau() {
+  $("pays").onchange = () => { eauPref("pays", $("pays").value); $("seaT").innerHTML = seaHtml(); const s = $("eauZ"), l = Q?.E?.z; if (s && l) { const a = l.find(x => x.id === s.value), n = l.find(x => (x.p || "MR") === pays()); if (n && (a?.p || "MR") !== pays()) { s.value = n.id; s.onchange(); } } };
   const d = $("diag").querySelector(".eau"); if (!d) return;
-  $("eauZ").onchange = () => { eauPref("zone", $("eauZ").value); eauTable(); }; $("eauM").onchange = eauTable;
+  $("eauZ").onchange = () => { const v = $("eauZ").value; eauPref("zone", v); const p = Q.E.z.find(x => x.id === v)?.p || "MR"; if (p !== pays()) { eauPref("pays", p); $("pays").value = p; $("seaT").innerHTML = seaHtml(); } eauTable(); }; $("eauM").onchange = eauTable;
   d.ontoggle = () => eauPref("ferme", d.open ? "0" : "1"); eauTable();
 }
 function openApp() {
@@ -317,8 +325,13 @@ $("q").addEventListener("input", renderCrops);
 
 /* ---------- Diagnostic ---------- */
 // Saison sahélienne du jour : rappelle les problèmes à surveiller en priorité.
+// Pays choisi dans le bandeau (gardé sur l'appareil). À Madagascar, les saisons sont inversées.
+const pays = () => PAYS[eauPref("pays")] ? eauPref("pays") : "MR";
 function season() {
-  const m = new Date().getMonth();
+  const m = new Date().getMonth(), t = (a, b) => AR ? b : a;
+  if (pays() === "MG") return m >= 10 || m <= 3 ? [t("Saison chaude et pluvieuse (novembre à avril)", "الموسم الحار والممطر (من نوفمبر إلى أبريل)"), t("mildiou sur les Hautes Terres, flétrissement bactérien, anthracnose, pyriculariose du riz, fonte des semis, chenilles.", "البياض الزغبي في المرتفعات، الذبول البكتيري، الأنثراكنوز، لفحة الأرز، موت البادرات، اليرقات.")]
+    : m <= 7 ? [t("Saison fraîche et sèche (mai à août)", "الموسم البارد والجاف (من مايو إلى أغسطس)"), t("pourriture grise et sclérotiniose, oïdium, pucerons, teigne du chou, froid et gel sur les Hautes Terres.", "العفن الرمادي والسكليروتينيا، البياض الدقيقي، المن، عثة الكرنب، البرد والصقيع في المرتفعات.")]
+    : [t("Saison chaude et sèche (septembre et octobre)", "الموسم الحار والجاف (سبتمبر وأكتوبر)"), t("acariens, thrips, aleurodes et viroses, mouches des fruits, manque d'eau.", "العناكب، التربس، الذبابة البيضاء والفيروسات، ذباب الثمار، نقص الماء.")];
   return m >= 10 || m <= 1 ? ["Saison fraîche (novembre à février)", "mildious, pourriture grise, sclérotiniose, oïdium, pucerons, teigne du chou."]
     : m <= 5 ? ["Saison chaude et sèche (mars à juin)", "coulure des fleurs, aleurodes et viroses, acariens, thrips, nématodes, pourriture charbonneuse, salinité."]
     : ["Hivernage (juillet à octobre)", "Sclerotium rolfsii, flétrissement bactérien, mouches des fruits, fonte des semis en pépinière, chenilles et criquets."];
@@ -328,13 +341,14 @@ const adp = (s, id = state.crop) => C.find(c => c.id === id)?.m?.[s];
 const lab = (s, id) => { const x = adp(s, id); return (x && ((AR && x.a) || x.n)) || S[s][1]; };
 const org = s => adp(s)?.o || S[s][0];
 const symK = (k, id = state.crop) => D[k].s.filter(s => adp(s, id) !== 0);
+const seaHtml = () => { const s = season(); return `<b>${AR ? "الموسم الحالي:" : "Saison actuelle :"}</b> <span>${s[0]}</span> · <b>${AR ? "يجب مراقبته أولا:" : "À surveiller en priorité :"}</b> <span>${s[1]}</span>`; };
 function renderDiag() {
   const c = C.find(x => x.id === state.crop); if (!c) return show("crops");
   const syms = [...new Set(c.d.flatMap(k => symK(k, c.id)))];
   const groups = Object.keys(ORG).map(o => [o, syms.filter(s => org(s) === o)]).filter(g => g[1].length);
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
   <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
-  <p class="sea"><b>Saison actuelle au Sahel :</b> <span>${season()[0]}</span> · <b>À surveiller en priorité :</b> <span>${season()[1]}</span></p>
+  <div class="sea"><label for="pays"><b>${AR ? "البلد" : "Pays"}</b></label><select id="pays">${Object.entries(PAYS).map(([k, n]) => `<option value="${k}"${k === pays() ? " selected" : ""}>${n[AR ? 1 : 0]}</option>`).join("")}</select><p id="seaT">${seaHtml()}</p></div>
   ${eauHtml()}
   <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies, ravageurs et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
   ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${symPh(s)?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(lab(s))}"><img src="img/sym/${esc(symPh(s).f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(lab(s))}</span></label>`).join("")}</div></div>`).join("")}

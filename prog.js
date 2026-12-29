@@ -1,6 +1,6 @@
 // Programme phytosanitaire daté sur tout le cycle d'une culture (administrateurs). Calcul seul, sans affichage.
 // Les données (matières, doses, stades, saisons, seuils) viennent de Firestore : rien de confidentiel ici.
-import { isoJ } from "./ferti.js?v=54";
+import { isoJ } from "./ferti.js?v=55";
 // Température estimée à une heure donnée, entre la moyenne de nuit (6 h 30) et celle du jour (15 h) du mois.
 export const tempH = (n, x, h) => h <= 15 ? n + (x - n) * Math.sin(Math.PI / 2 * Math.max(0, h - 6.5) / 8.5) : x - (x - n) * Math.sin(Math.PI / 2 * (h - 15) / 15.5);
 export function creneaux(z, m, T) { // [fin du créneau du matin, début du créneau du soir] ; null : aucun moment sous T
@@ -33,7 +33,7 @@ export function programme(Q, D, cr, z, d, cy) {
   const lig = k => (Q.D[k] || []).filter(r => !r.c || r.c.includes(cr.id)), ev = [], F = {};
   for (const k of cr.d) {
     if (!D[k] || k === "criquet" || ["A", "P"].includes(D[k].t)) continue; // ni troubles abiotiques, ni plantes parasites
-    const s = P.k[k], [st, m] = s ? s.split(" ") : [""], mm = m || Q.P.m[k] || "", rows = lig(k);
+    const s = P.k[k], [st, m] = s ? s.split(" ") : [""], mm = z.q ? z.q[k] || "" : m || Q.P.m[k] || "", rows = lig(k);
     F[k] = { k, st, mm, rows, src: mm[12], risque: i => { const f = ph.find(x => i >= x.a && i <= x.b); return f && st.includes(f.k) ? +mm[mois(i)] || 0 : 0; } };
   }
   const tri = l => l.slice().sort((a, b) => ok(b) - ok(a));

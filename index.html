@@ -183,7 +183,7 @@ td .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .steps span{color:var(--mut);font-size:15px}
 .st6{grid-template-columns:repeat(3,minmax(0,1fr))}#meth .ab-box{margin:0}#meth .ticks li{font-size:15px}
 .verif{background:light-dark(#e8f3ec,#183024);border-inline-start:4px solid var(--g2);border-radius:10px;padding:10px 14px;margin:6px 0 10px}.verif h5{margin-top:0}
-.sea{background:var(--card);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.sea{background:var(--card);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.sea p{margin:0;flex:1 1 300px}.sea select{width:auto;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
 .ab-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-bottom:30px}
 .ticks,.types{list-style:none;padding:0;margin:0}
 .ticks li,.types li{padding:9px 0;border-bottom:1px solid var(--line)}
@@ -314,6 +314,7 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
       </ul></div>
       <div class="ab-box"><h3 class="ab-h">Utiliser les pesticides sans danger</h3><ul class="ticks">
         <li>Utilisez uniquement des produits homologués par le Comité sahélien des pesticides (CSP) pour la culture et le ravageur visés.</li>
+        <li>À Madagascar, utilisez les produits homologués par la Direction de la Protection des Végétaux.</li>
         <li>Respectez la dose et le délai avant récolte indiqués sur l'étiquette, surtout pour les légumes consommés frais.</li>
         <li>Alternez les familles chimiques (modes d'action différents) pour éviter les résistances, fréquentes chez les aleurodes, Tuta, la teigne du chou et les acariens.</li>
         <li>Portez gants, masque, lunettes et vêtements longs ; ne mangez pas, ne buvez pas et ne fumez pas pendant le traitement.</li>
@@ -380,6 +381,8 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
       <div class="ab-box"><h3 class="ab-h">Hivernage</h3><p class="sea-m">Juillet à octobre</p><p>Pluies, chaleur humide : Sclerotium rolfsii, flétrissement bactérien, mouches des fruits, maladies des pépinières, criquets.</p></div>
     </div>
 
+    <p><b>À Madagascar, les saisons sont inversées :</b> <span>chaude et pluvieuse de novembre à avril, fraîche et sèche de mai à août, chaude et sèche en septembre et octobre. Choisissez le pays en haut de la page de diagnostic.</span></p>
+
     <h3 class="ab-h">Les cultures couvertes</h3>
     <p class="crops-list">Tomate · Pomme de terre · Poivron et piment · Aubergine · Concombre · Courgette · Melon · Pastèque · Laitue · Oignon · Ail · Carotte · Haricot vert · Fraisier · Chou · Gombo · Niébé · Patate douce · Riz · Mil · Sorgho · Maïs</p>
 
@@ -425,6 +428,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 setTimeout(function(){if(!p.isConnected)return;p.textContent=ar?"الاتصال بالإنترنت ضعيف أو مقطوع. تحقق من الشبكة ثم أعد التحميل.":"La connexion est trop faible ou coupée. Vérifiez votre réseau, puis rechargez la page.";
 var b=document.createElement("button");b.type="button";b.className="btn";b.textContent=ar?"إعادة التحميل":"Recharger la page";b.onclick=function(){location.reload()};p.after(b)},15000)})();
 </script>
-<script type="module" src="app.js?v=54"></script>
+<script type="module" src="app.js?v=55"></script>
 </body>
 </html>
