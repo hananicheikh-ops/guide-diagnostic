@@ -1,11 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=55";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=56";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=55";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=55";
-import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=55";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=56";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=56";
+import { tempJour, texteT } from "./ferti.js?v=56";
+import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=56";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -217,6 +218,7 @@ function lutteHtml(k, crop = state.crop, only = null, titre = "Lutte chimique") 
 const eauPref = (k, v) => { try { if (v === undefined) return localStorage.getItem("eau-" + k); localStorage.setItem("eau-" + k, v); } catch (e) {} return null; };
 const EAU_CL = { S: ["sensible au sel", "حساسة للملح"], MS: ["modérément sensible au sel", "متوسطة الحساسية للملح"], MT: ["modérément tolérante au sel", "متوسطة التحمل للملح"] };
 const nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
+const tJour = { x: "", n: "" }; // température du jour saisie, gardée d'une culture à l'autre
 function eauHtml() {
   const e = isAdmin && Q?.E?.c?.[state.crop]; if (!e?.T) return ""; // absent tant que le nouveau contenu n'est pas importé
   const t = (f, a) => AR ? a : f, u = v => `<bdi dir="ltr">${v}</bdi>`, z = Q.E.z, id = eauPref("zone"), m = new Date().getMonth();
@@ -232,6 +234,8 @@ function eauHtml() {
   <div>${engrais(e.F)}</div></div>
   <h4>${t("Selon la zone et le mois", "حسب المنطقة والشهر")}</h4>
   <div class="eaus"><span><label for="eauZ">${t("Zone", "المنطقة")}</label><select id="eauZ">${z.map(x => `<option value="${esc(x.id)}"${x.id === id ? " selected" : ""}>${esc(nomZone(x, AR))}</option>`).join("")}</select></span><span><label for="eauM">${t("Mois", "الشهر")}</label><select id="eauM">${[...Array(12).keys()].map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></span></div>
+  <div class="eaus tj"><span><label for="eauX">${t("Température la plus haute du jour (°C)", "أعلى حرارة في اليوم (<bdi dir=\"ltr\">°C</bdi>)")}</label><input type="text" inputmode="decimal" maxlength="5" autocomplete="off" id="eauX" value="${esc(tJour.x)}"></span><span><label for="eauN">${t("Température de la nuit (°C)", "حرارة الليل (<bdi dir=\"ltr\">°C</bdi>)")}</label><input type="text" inputmode="decimal" maxlength="5" autocomplete="off" id="eauN" value="${esc(tJour.n)}"></span></div>
+  <p class="small">${t("Facultatif : l'irrigation est recalculée avec ces températures, mesurées dehors à l'ombre. Laissez vide pour garder la moyenne du mois.", "اختياري: يعاد حساب الري بهذه الحرارة، المقاسة في الخارج في الظل. اتركها فارغة للاحتفاظ بمتوسط الشهر.")}</p>
   <div id="eauT"></div>
   <p class="small">${t("Estimation calculée, à ajuster sur le terrain (un écart de 20 % ou plus est possible). La pluie n'est pas déduite : baissez l'apport après une pluie et contrôlez l'humidité du sol à la main. Les doses d'engrais sont des fourchettes générales : une analyse de sol permet de les réduire. Les seuils de sel supposent un sol bien drainé et 15 à 20 % d'eau en plus pour lessiver les sels ; si votre eau est salée, ajoutez cette part.", "تقدير محسوب يجب ضبطه في الحقل (قد يبلغ الفرق 20 % أو أكثر). المطر غير مخصوم: خفض الكمية بعد المطر وراقب رطوبة التربة باليد. جرعات السماد نطاقات عامة: يسمح تحليل التربة بتخفيضها. تفترض عتبات الملح تربة جيدة الصرف و15 إلى 20 % ماء إضافيا لغسل الأملاح؛ إذا كان ماؤك مالحا فأضف هذه الكمية.")}</p>
   <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP et calendriers culturaux ; climat 2001-2020 : NASA POWER ; Madagascar : normales 1991-2020 des stations (NOAA, OMM).", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP والتقاويم الزراعية؛ المناخ 2001-2020: NASA POWER؛ مدغشقر: معدلات المحطات 1991-2020 (NOAA، OMM).")}</p></details>`;
@@ -274,11 +278,11 @@ function pluie(z, m, w) { // pluie moyenne du mois, comparée au besoin en plein
 }
 function eauTable() {
   const e = Q?.E?.c?.[state.crop], b = $("eauT"); if (!e || !b) return;
-  const t = (f, a) => AR ? a : f, zo = Q.E.z.find(x => x.id === $("eauZ").value), o = zo.m[+$("eauM").value], [i, p, f] = e.k;
+  const t = (f, a) => AR ? a : f, zo = Q.E.z.find(x => x.id === $("eauZ").value), q0 = tempJour(tJour.x, tJour.n, zo, +$("eauM").value), tj = q0 && !q0.err, o = tj ? q0.et : zo.m[+$("eauM").value], [i, p, f] = e.k;
   const st = [[t("Début", "البداية"), i], [t("Croissance", "النمو"), (i + p) / 2], [t("Pleine végétation", "ذروة النمو"), p], [t("Fin de cycle", "نهاية الدورة"), (p + f) / 2]];
   const h = e.r ? [t("Bassin inondé (m³/ha)", "حوض مغمور (م³/هكتار)")] : [t("Goutte-à-goutte (m³/ha)", "ري بالتنقيط (م³/هكتار)"), t("Raie ou bassin (m³/ha)", "خطوط أو أحواض (م³/هكتار)")];
   const L = [t("Stade", "المرحلة"), t("Besoin de la plante (L/m²)", "حاجة النبات (ل/م²)"), ...h];
-  b.innerHTML = `<div class="eaug"><div>${climat(e, zo)}</div><div>${semis(e, zo)}</div></div>${zo.r ? pluie(zo, +$("eauM").value, o * p) : ""}<h5>${t("Irrigation journalière", "الري اليومي")}</h5><table class="irr"><thead><tr>${L.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${st.map(([n, k], j) => {
+  b.innerHTML = `<div class="eaug"><div>${climat(e, zo)}</div><div>${semis(e, zo)}</div></div>${zo.r ? pluie(zo, +$("eauM").value, zo.m[+$("eauM").value] * p) : ""}<h5>${tj ? t("Irrigation de ce jour", "ري هذا اليوم") : t("Irrigation journalière", "الري اليومي")}</h5>${q0 ? `<p class="tjm${tj ? "" : " err"}" role="status">${esc(tj ? texteT(q0, AR) : q0.err[AR ? 1 : 0] + t(" Le tableau garde la moyenne du mois.", " يحتفظ الجدول بمتوسط الشهر."))}</p>` : ""}<table class="irr"><thead><tr>${L.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${st.map(([n, k], j) => {
     const w = o * k, q = e.r ? [(w + e.r) * 10] : [w * 10 / .9, w * 10 / .6];
     return `<tr><td><b>${n}</b>${e.j ? ` <span class="small">${e.j[j]} ${t("jours", "يوما")}</span>` : ""}</td><td>${nf(w)}</td>${q.map(v => `<td>${nf(Math.round(v), 0)}</td>`).join("")}</tr>`;
   }).join("")}</tbody></table><p class="small">${t("Quantités par jour, pour une parcelle entièrement cultivée.", "الكميات في اليوم، لحقل مزروع بالكامل.")}</p>${e.n && e.e ? `<p>${esc((AR && e.na) || e.n)}</p>` : ""}<h5>${t("Fréquence d'irrigation", "تواتر الري")}</h5>${freq(e, st, o)}`;
@@ -287,6 +291,7 @@ function bindEau() {
   $("pays").onchange = () => { eauPref("pays", $("pays").value); $("seaT").innerHTML = seaHtml(); const s = $("eauZ"), l = Q?.E?.z; if (s && l) { const a = l.find(x => x.id === s.value), n = l.find(x => (x.p || "MR") === pays()); if (n && (a?.p || "MR") !== pays()) { s.value = n.id; s.onchange(); } } };
   const d = $("diag").querySelector(".eau"); if (!d) return;
   $("eauZ").onchange = () => { const v = $("eauZ").value; eauPref("zone", v); const p = Q.E.z.find(x => x.id === v)?.p || "MR"; if (p !== pays()) { eauPref("pays", p); $("pays").value = p; $("seaT").innerHTML = seaHtml(); } eauTable(); }; $("eauM").onchange = eauTable;
+  $("eauX").oninput = $("eauN").oninput = () => { tJour.x = $("eauX").value; tJour.n = $("eauN").value; eauTable(); };
   d.ontoggle = () => eauPref("ferme", d.open ? "0" : "1"); eauTable();
 }
 function openApp() {
