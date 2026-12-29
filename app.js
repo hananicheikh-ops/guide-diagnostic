@@ -1,11 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=53";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=54";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=53";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=53";
-import { initOutils, fermeOutils } from "./outils.js?v=53";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=54";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=54";
+import { initOutils, fermeOutils } from "./outils.js?v=54";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -323,16 +323,21 @@ function season() {
     : m <= 5 ? ["Saison chaude et sèche (mars à juin)", "coulure des fleurs, aleurodes et viroses, acariens, thrips, nématodes, pourriture charbonneuse, salinité."]
     : ["Hivernage (juillet à octobre)", "Sclerotium rolfsii, flétrissement bactérien, mouches des fruits, fonte des semis en pépinière, chenilles et criquets."];
 }
+// Adaptation d'un symptôme à la culture (champ m) : 0 = sans objet sur cette plante, sinon libellé et organe propres (pomme, gousses, racine…).
+const adp = (s, id = state.crop) => C.find(c => c.id === id)?.m?.[s];
+const lab = (s, id) => { const x = adp(s, id); return (x && ((AR && x.a) || x.n)) || S[s][1]; };
+const org = s => adp(s)?.o || S[s][0];
+const symK = (k, id = state.crop) => D[k].s.filter(s => adp(s, id) !== 0);
 function renderDiag() {
   const c = C.find(x => x.id === state.crop); if (!c) return show("crops");
-  const syms = [...new Set(c.d.flatMap(k => D[k].s))];
-  const groups = Object.keys(ORG).map(o => [o, syms.filter(s => S[s][0] === o)]).filter(g => g[1].length);
+  const syms = [...new Set(c.d.flatMap(k => symK(k, c.id)))];
+  const groups = Object.keys(ORG).map(o => [o, syms.filter(s => org(s) === o)]).filter(g => g[1].length);
   $("diag").innerHTML = `<p><button class="btn ghost" id="back" type="button">← Toutes les cultures</button></p>
   <div class="head">${svg(c.id, c.n)}<div><h2>${esc(c.n)}</h2><p class="small" style="margin:4px 0 0">Cochez les symptômes observés : les maladies les plus probables remontent en tête.</p></div></div>
   <p class="sea"><b>Saison actuelle au Sahel :</b> <span>${season()[0]}</span> · <b>À surveiller en priorité :</b> <span>${season()[1]}</span></p>
   ${eauHtml()}
   <div class="diag"><div class="panel"><h3>Symptômes observés</h3><p class="small" style="margin:0">${c.d.length} maladies, ravageurs et troubles répertoriés pour cette culture. Commencez par la répartition au champ : elle distingue souvent un trouble abiotique (carence, sel, froid, traitement) d'une maladie.</p>
-  ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${symPh(s)?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(S[s][1])}"><img src="img/sym/${esc(symPh(s).f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(S[s][1])}</span></label>`).join("")}</div></div>`).join("")}
+  ${groups.map(([o, l]) => `<div class="org"><h4>${ORG[o]}</h4><div class="chips">${l.map(s => `<label class="chip"><input type="checkbox" id="s-${s}" value="${s}" ${state.sel.includes(s) ? "checked" : ""}><span>${symPh(s)?.f ? `<button type="button" class="sph" data-lb="s:${esc(s)}" aria-label="Voir une photo : ${esc(lab(s))}"><img src="img/sym/${esc(symPh(s).f)}.jpg" alt="" loading="lazy"></button>` : ""}${esc(lab(s))}</span></label>`).join("")}</div></div>`).join("")}
   <p style="margin-top:16px"><button class="btn ghost" id="reset" type="button">Effacer la sélection</button></p></div>
   <div class="res" id="res"></div></div>
   <div class="gobar" id="gobar" hidden><button class="btn" type="button" id="goRes"></button></div>
@@ -384,13 +389,13 @@ function goBar() {
 function discrim(c, r) {
   const top = r.filter(x => x.p >= r[0].p * 0.7).slice(0, 4); if (top.length < 2) return [];
   const cnt = {};
-  top.forEach(x => D[x.k].s.forEach(s => { if (!state.sel.includes(s)) cnt[s] = (cnt[s] || 0) + 1; }));
-  return Object.keys(cnt).filter(s => cnt[s] < top.length).sort((a, b) => Math.abs(cnt[a] - top.length / 2) - Math.abs(cnt[b] - top.length / 2) || S[a][0].localeCompare(S[b][0])).slice(0, 6);
+  top.forEach(x => symK(x.k).forEach(s => { if (!state.sel.includes(s)) cnt[s] = (cnt[s] || 0) + 1; }));
+  return Object.keys(cnt).filter(s => cnt[s] < top.length).sort((a, b) => Math.abs(cnt[a] - top.length / 2) - Math.abs(cnt[b] - top.length / 2) || org(a).localeCompare(org(b))).slice(0, 6);
 }
 function card(k, m, pct, first) {
   const d = D[k];
   return `<details class="dz${first ? " top1" : ""}" data-k="${esc(k)}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
-  <div class="body"><div class="gal" data-gal="${esc(k)}">${galHtml(k)}</div><h5>Symptômes caractéristiques</h5><ul>${d.s.map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(S[s][1])} <span class="small">(${ORG[S[s][0]].toLowerCase()})</span></li>`).join("")}</ul>
+  <div class="body"><div class="gal" data-gal="${esc(k)}">${galHtml(k)}</div><h5>Symptômes caractéristiques</h5><ul>${symK(k).map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(lab(s))} <span class="small">(${ORG[org(s)].toLowerCase()})</span></li>`).join("")}</ul>
   ${d.v ? `<div class="verif"><h5>Vérifier au champ</h5><p>${esc(d.v)}</p></div>` : ""}<h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${lutteHtml(k)}${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
 }
 /* ---------- Galerie de photos de symptômes ---------- */
@@ -418,7 +423,7 @@ document.addEventListener("click", e => {
   if (t === "s") {
     e.preventDefault(); e.stopPropagation();
     const p = symPh(k); if (!p?.f) return; const m = $("lb"); m.hidden = false;
-    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(S[k][1])}"><p><b>${esc(S[k][1])}</b>${p.l ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/wikimedia\.org/.test(p.u || "") ? " (Wikimedia Commons)" : ""}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
+    m.innerHTML = `<div class="zoomb"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(lab(k))}"><p><b>${esc(lab(k))}</b>${p.l ? `<br>${esc(p.l)}` : ""}<br><span class="small">Photo : <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.a)}</a>, ${esc(p.lic)}${/wikimedia\.org/.test(p.u || "") ? " (Wikimedia Commons)" : ""}</span></p><p class="acts" style="justify-content:center"><button class="btn" type="button" id="lbX">Fermer</button></p></div>`;
     $("lbX").onclick = () => { m.hidden = true; m.innerHTML = ""; }; $("lbX").focus();
     return;
   }
@@ -435,7 +440,7 @@ $("lb").addEventListener("click", e => { if (e.target.id === "lb") { e.target.hi
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lb").hidden) { $("lb").hidden = true; $("lb").innerHTML = ""; } });
 
 function rank(c, sel) {
-  return c.d.map(k => { const s = D[k].s, m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
+  return c.d.map(k => { const s = symK(k, c.id), m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
 }
 function renderRes(c) {
   const sel = state.sel; let h;
@@ -445,7 +450,7 @@ function renderRes(c) {
     const r = rank(c, sel);
     const rest = c.d.filter(k => !r.some(x => x.k === k));
     const dx = r.length ? discrim(c, r) : [];
-    h = `<h3>Diagnostic probable</h3>` + (dx.length ? `<div class="dx"><b>Pour départager les premières fiches, vérifiez :</b><div class="dxl">${dx.map(s => `<button type="button" class="btn ghost sm" data-add="${esc(s)}">+ ${esc(S[s][1])}</button>`).join("")}</div><span class="small">Cochez seulement ce que vous observez réellement.</span></div>` : "") + (r.length ? r.map((x, i) => card(x.k, x.m, x.p, i === 0)).join("") : '<div class="empty">Aucune fiche de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.</div>')
+    h = `<h3>Diagnostic probable</h3>` + (dx.length ? `<div class="dx"><b>Pour départager les premières fiches, vérifiez :</b><div class="dxl">${dx.map(s => `<button type="button" class="btn ghost sm" data-add="${esc(s)}">+ ${esc(lab(s))}</button>`).join("")}</div><span class="small">Cochez seulement ce que vous observez réellement.</span></div>` : "") + (r.length ? r.map((x, i) => card(x.k, x.m, x.p, i === 0)).join("") : '<div class="empty">Aucune fiche de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.</div>')
       + (rest.length ? `<details class="dz" style="margin-top:18px"><summary><b>Autres fiches de la culture (${rest.length})</b></summary><div class="body">${rest.map(k => card(k, 0, null, false)).join("")}</div></details>` : "");
   }
   $("res").innerHTML = h + '<div class="note">Orientation à confirmer : plusieurs problèmes peuvent coexister (maladie, ravageur, carence, stress) et se ressembler. Lisez la rubrique « Ne pas confondre avec » et, en cas de doute, envoyez un échantillon à un laboratoire de diagnostic.</div>';
@@ -542,7 +547,7 @@ async function toDrive(ob) {
     const idToken = await me.getIdToken();
     await fetch(DRIVE_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ idToken, photo: ob.photo, nom: ob.nom, culture: ob.cropName,
-        symptomes: ob.sel.filter(s => S[s]).map(s => FRN.S[s] || S[s][1]).join(" ; "),
+        symptomes: ob.sel.filter(s => S[s]).map(s => adp(s, ob.crop)?.n || FRN.S[s] || S[s][1]).join(" ; "),
         diagnostic: ob.top.filter(k => D[k]).map(k => FRN.D[k] || D[k].n).join(", "), commentaire: ob.comment }) });
   } catch (e) {}
 }
@@ -582,7 +587,7 @@ function renderObs() {
     : `<div class="top"><div><h2>Mes observations</h2><p class="small" style="margin:6px 0 0">Les photos que vous avez envoyées et l'avis de l'expert. Pour en envoyer une nouvelle, choisissez une culture puis utilisez « Joindre une photo » sous le diagnostic.</p></div></div>`;
   const cards = obs.map(o => {
     const c = C.find(x => x.id === o.crop);
-    const sym = (o.sel || []).filter(s => S[s]).map(s => esc(S[s][1])).join(" · ");
+    const sym = (o.sel || []).filter(s => S[s]).map(s => esc(lab(s, o.crop))).join(" · ");
     const top = (o.top || []).filter(k => D[k]).map(k => esc(D[k].n)).join(", ");
     return `<article class="ob">
       ${okPhoto(o.photo) ? `<button type="button" class="obimg" data-zoom="${esc(o.id)}" aria-label="Agrandir la photo"><img src="${o.photo}" alt="Photo envoyée : ${esc(o.cropName)}"></button>` : ""}
