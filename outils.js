@@ -1,6 +1,6 @@
 // Outils du tableau de bord (administrateurs) : fertigation et irrigation, phytosanitaires.
-import { tempJour, texteT, arrose, calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES, FMAX } from "./ferti.js?v=58";
-import { programme, creneaux } from "./prog.js?v=58";
+import { tempJour, texteT, arrose, calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES, FMAX } from "./ferti.js?v=59";
+import { programme, creneaux } from "./prog.js?v=59";
 const $ = i => document.getElementById(i);
 let X, esc, AR, t, cur = null, res = null, L = {}, chargees = false, phy = { c: "", f: "", d: "", dp: "", cy: "", pl: "", vue: "" };
 const nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -9,6 +9,9 @@ const nom = o => esc((AR && o.na) || o.n);
 // Pays de la zone (champ p) : Mauritanie quand il n'est pas précisé.
 export const PAYS = { MR: ["Mauritanie", "موريتانيا"], SN: ["Sénégal", "السنغال"], MG: ["Madagascar", "مدغشقر"] };
 export const nomZone = (z, ar) => `${(PAYS[z.p] || PAYS.MR)[ar ? 1 : 0]} · ${(ar && z.na) || z.n}`;
+// Options d'une liste de zones, rangées par pays et, pour la Mauritanie, par wilaya (champ w).
+export const optZones = (l, id, ar, esc) => { const g = new Map(); for (const z of l) { const k = (PAYS[z.p] || PAYS.MR)[ar ? 1 : 0] + (z.w ? ` · ${(ar && z.wa) || z.w}` : ""); g.set(k, [...(g.get(k) || []), z]); }
+  return [...g].map(([k, v]) => `<optgroup label="${esc(k)}">${v.map(z => `<option value="${esc(z.id)}"${z.id === id ? " selected" : ""}>${esc((ar && z.na) || z.n)}</option>`).join("")}</optgroup>`).join(""); };
 const nz = z => esc(nomZone(z, AR)), mg = z => z?.p === "MG";
 const zDef = () => { let i = ""; try { i = localStorage.getItem("eau-zone"); } catch (e) {} return zone(i) ? i : X.Q().E.z[0].id; };
 const avisMG = z => z?.p === "SN" ? `<p class="al">${t("Sénégal : les autorisations du CSP sont valables, car le pays est membre du CILSS. Avant tout traitement, vérifiez que l'homologation est toujours en cours auprès de la Direction de la Protection des Végétaux du Sénégal.", "السنغال: تراخيص CSP صالحة لأن البلد عضو في CILSS. قبل أي معالجة تحقق من أن الترخيص ما زال ساريا لدى مديرية وقاية النباتات في السنغال.")}${z.q ? ` ${t("Les mois à risque sont estimés d'après le climat de la zone (température et pluie de la station) : confirmez-les au champ.", "أشهر الخطر مقدرة من مناخ المنطقة (حرارة وأمطار المحطة): أكدها في الحقل.")}` : ""}</p>` : mg(z) ? `<p class="al o">${t("Madagascar : les autorisations du CSP ne valent que pour les pays du Sahel. Avant tout traitement, vérifiez que le produit est homologué par la Direction de la Protection des Végétaux de Madagascar. Les mois à risque sont estimés d'après le climat (température et pluie des stations) : confirmez-les au champ.", "مدغشقر: تراخيص CSP تخص بلدان الساحل فقط. قبل أي معالجة تحقق من أن المنتج مرخص من مديرية وقاية النباتات في مدغشقر. أشهر الخطر مقدرة من المناخ (حرارة وأمطار المحطات): أكدها في الحقل.")}</p>` : "";
@@ -64,7 +67,7 @@ function form() {
   <fieldset><legend>${t("La parcelle", "الحقل")}</legend><div class="fg">
     <label class="fc"><span>${t("Nom de la parcelle", "اسم الحقل")}</span><input type="text" data-k="n" maxlength="60" value="${esc(p.n)}"></label>
     ${sel("c", t("Culture", "الزراعة"), [["", t("Choisir…", "اختر…")], ...X.C().map(c => [c.id, c.n])])}
-    ${sel("z", t("Zone", "المنطقة"), Q.E.z.map(z => [z.id, nomZone(z, AR)]))}
+    <label class="fc"><span>${t("Zone", "المنطقة")}</span><select data-k="z">${optZones(Q.E.z, String(lire("z") ?? ""), AR, esc)}</select></label>
     ${G.se ? `<label class="fc"><span>${t("Lieu de culture", "مكان الزراعة")}</span><select data-k="ab"><option value="c">${t("Plein champ", "حقل مكشوف")}</option><option value="s">${t("Serre plastique", "بيت بلاستيكي")}</option></select><small id="h-ab"></small></label>` : ""}
     <label class="fc"><span id="lDate">${t("Date de plantation ou de semis au champ", "تاريخ الغرس أو البذر في الحقل")}</span><input type="date" data-k="d" value="${esc(p.d)}"></label>
     ${num("ha", t("Surface", "المساحة"), "ha", t("1 000 m² = 0,1 ha", "1000 م² = 0,1 هكتار"))}
@@ -203,7 +206,7 @@ function phyto() {
   $("outil").innerHTML = `${onglets()}<div class="fg">
   <label class="fc"><span>${t("Culture", "الزراعة")}</span><select id="yC"><option value="">${t("Choisir…", "اختر…")}</option>${C.map(x => `<option value="${esc(x.id)}"${x.id === phy.c ? " selected" : ""}>${esc(x.n)}</option>`).join("")}</select></label>
   <label class="fc"><span>${t("Ce que vous cherchez", "ما تبحث عنه")}</span><select id="yF"${c ? "" : " disabled"}><option value="">${t("Programme préventif", "برنامج الوقاية")}</option>${["F", "B", "V", "N", "R", "A"].map(g => { const l = fs.filter(k => D[k].t === g); return l.length ? `<optgroup label="${esc(G[g])}">${l.map(k => `<option value="${esc(k)}"${k === phy.f ? " selected" : ""}>${esc(D[k].n)}</option>`).join("")}</optgroup>` : ""; }).join("")}</select></label>
-  <label class="fc"><span>${t("Zone", "المنطقة")}</span><select id="yZ">${Q.E.z.map(x => `<option value="${esc(x.id)}"${x.id === z ? " selected" : ""}>${nz(x)}</option>`).join("")}</select></label>
+  <label class="fc"><span>${t("Zone", "المنطقة")}</span><select id="yZ">${optZones(Q.E.z, z, AR, esc)}</select></label>
   <label class="fc"><span>${t("Mois", "الشهر")}</span><select id="yM">${ms.map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></label></div>
   ${avisMG(zone(z))}${quand(zone(z), m, mois(m))}<div id="yR">${!c ? `<p>${t("Choisissez une culture pour voir les traitements.", "اختر زراعة لرؤية المعالجات.")}</p>` : phy.f ? traite(c, phy.f, zone(z), m) : previent(c, fs)}</div>`;
   lieOnglets(); $("yC").onchange = e => { phy.c = e.target.value; phy.f = phy.cy = phy.pl = ""; phyto(); }; $("yF").onchange = e => { phy.f = e.target.value; phyto(); };
@@ -280,7 +283,7 @@ function prog() {
   $("outil").innerHTML = `${onglets()}<div class="fg">
   ${pls.length ? `<label class="fc"><span>${t("Parcelle enregistrée", "حقل محفوظ")}</span><select id="gP"><option value="">${t("Aucune", "لا شيء")}</option>${pls.map(([k, p]) => `<option value="${esc(k)}"${k === phy.pl ? " selected" : ""}>${esc(p.n || crop(p.c).n)}</option>`).join("")}</select></label>` : ""}
   <label class="fc"><span>${t("Culture", "الزراعة")}</span><select id="gC"><option value="">${t("Choisir…", "اختر…")}</option>${C.map(x => `<option value="${esc(x.id)}"${x.id === phy.c ? " selected" : ""}>${esc(x.n)}</option>`).join("")}</select></label>
-  <label class="fc"><span>${t("Zone", "المنطقة")}</span><select id="gZ">${Q.E.z.map(x => `<option value="${esc(x.id)}"${x.id === zi ? " selected" : ""}>${nz(x)}</option>`).join("")}</select></label>
+  <label class="fc"><span>${t("Zone", "المنطقة")}</span><select id="gZ">${optZones(Q.E.z, zi, AR, esc)}</select></label>
   <label class="fc"><span>${ld}</span><input type="date" id="gD" value="${esc(phy.dp)}"></label>
   <label class="fc"><span>${pc?.np ? t("Durée après repiquage (jours)", "المدة بعد الشتل (أيام)") : t("Durée du cycle (jours)", "مدة الدورة (أيام)")}</span><input id="gY" inputmode="numeric" value="${esc(phy.cy)}">${rep ? `<small>${rep}</small>` : ""}</label></div><div id="gR"></div>`;
   lieOnglets();

@@ -1,12 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=58";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=59";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=58";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=58";
-import { tempJour, texteT } from "./ferti.js?v=58";
-import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=58";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=59";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=59";
+import { tempJour, texteT } from "./ferti.js?v=59";
+import { initOutils, fermeOutils, optZones, PAYS } from "./outils.js?v=59";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -239,12 +239,12 @@ function eauHtml() {
   <div><h5>${t("Température", "الحرارة")}</h5><p><b class="eaun">${u(e.T[0] + " – " + e.T[1] + " °C")}</b><br>${t("température idéale (moyenne du jour et de la nuit)", "الحرارة المثالية (متوسط النهار والليل)")}</p><p>${t("Limites supportées :", "الحدود المحتملة:")} ${u(e.T[2] + " – " + e.T[3] + " °C")}</p>${e.nt ? `<p>${esc((AR && e.nta) || e.nt)}</p>` : ""}</div>
   <div>${engrais(e.F)}</div></div>
   <h4>${t("Selon la zone et le mois", "حسب المنطقة والشهر")}</h4>
-  <div class="eaus"><span><label for="eauZ">${t("Zone", "المنطقة")}</label><select id="eauZ">${z.map(x => `<option value="${esc(x.id)}"${x.id === id ? " selected" : ""}>${esc(nomZone(x, AR))}</option>`).join("")}</select></span><span><label for="eauM">${t("Mois", "الشهر")}</label><select id="eauM">${[...Array(12).keys()].map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></span></div>
+  <div class="eaus"><span><label for="eauZ">${t("Zone", "المنطقة")}</label><select id="eauZ">${optZones(z, id, AR, esc)}</select></span><span><label for="eauM">${t("Mois", "الشهر")}</label><select id="eauM">${[...Array(12).keys()].map(i => `<option value="${i}"${i === m ? " selected" : ""}>${esc(mois(i))}</option>`).join("")}</select></span></div>
   <div class="eaus tj"><span><label for="eauX">${t("Température la plus haute du jour (°C)", "أعلى حرارة في اليوم (<bdi dir=\"ltr\">°C</bdi>)")}</label><input type="text" inputmode="decimal" maxlength="5" autocomplete="off" id="eauX" value="${esc(tJour.x)}"></span><span><label for="eauN">${t("Température de la nuit (°C)", "حرارة الليل (<bdi dir=\"ltr\">°C</bdi>)")}</label><input type="text" inputmode="decimal" maxlength="5" autocomplete="off" id="eauN" value="${esc(tJour.n)}"></span></div>
   <p class="small">${t("Facultatif : l'irrigation est recalculée avec ces températures, mesurées dehors à l'ombre. Laissez vide pour garder la moyenne du mois.", "اختياري: يعاد حساب الري بهذه الحرارة، المقاسة في الخارج في الظل. اتركها فارغة للاحتفاظ بمتوسط الشهر.")}</p>
   <div id="eauT"></div>
   <p class="small">${t("Estimation calculée, à ajuster sur le terrain (un écart de 20 % ou plus est possible). La pluie n'est pas déduite : baissez l'apport après une pluie et contrôlez l'humidité du sol à la main. Les doses d'engrais sont des fourchettes générales : une analyse de sol permet de les réduire. Les seuils de sel supposent un sol bien drainé et 15 à 20 % d'eau en plus pour lessiver les sels ; si votre eau est salée, ajoutez cette part.", "تقدير محسوب يجب ضبطه في الحقل (قد يبلغ الفرق 20 % أو أكثر). المطر غير مخصوم: خفض الكمية بعد المطر وراقب رطوبة التربة باليد. جرعات السماد نطاقات عامة: يسمح تحليل التربة بتخفيضها. تفترض عتبات الملح تربة جيدة الصرف و15 إلى 20 % ماء إضافيا لغسل الأملاح؛ إذا كان ماؤك مالحا فأضف هذه الكمية.")}</p>
-  <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP et calendriers culturaux ; climat 2001-2020 : NASA POWER ; Sénégal et Madagascar : normales 1991-2020 des stations (NOAA, OMM).", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP والتقاويم الزراعية؛ المناخ 2001-2020: NASA POWER؛ السنغال ومدغشقر: معدلات المحطات 1991-2020 (NOAA، OMM).")}</p></details>`;
+  <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP et calendriers culturaux ; climat 2001-2020 : NASA POWER ; Sénégal, Madagascar et une partie de la Mauritanie : normales des stations (NOAA, OMM).", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP والتقاويم الزراعية؛ المناخ 2001-2020: NASA POWER؛ السنغال ومدغشقر وجزء من موريتانيا: معدلات المحطات 1991-2020 (NOAA، OMM).")}</p></details>`;
 }
 const fourch = (v, un) => `<bdi dir="ltr" class="nw">${v[0] === v[1] ? nf(v[0]) : nf(v[0]) + " – " + nf(v[1])}</bdi> ${un}`;
 function engrais(f) {
@@ -261,12 +261,13 @@ function climat(e, z) {
   return `<h5>${t("Température de la zone", "حرارة المنطقة")}</h5><ul>${[1, 0, 2, 3].filter(i => g[i].length).map(i => `<li><b>${N[i]}</b>${t(" : ", ": ")}${g[i].length === 12 ? t("toute l'année", "طوال السنة") : suite(g[i]).map(ms).join(t(", ", "، "))}</li>`).join("")}</ul><p class="small">${t("En", "في")} ${ms(m)}${t(" : ", ": ")}${t("nuit", "الليل")} <bdi dir="ltr">${z.tn[m]} °C</bdi>${t(", jour", "، النهار")} <bdi dir="ltr">${z.tx[m]} °C</bdi> ${t("en moyenne.", "في المتوسط.")}</p>`;
 }
 const VOIS = { g1: ["g2"], g2: ["g1", "g6"], g4: [], g6: ["g2", "g10"], g7: ["g1"], g10: ["g6"], // Madagascar : zones de climat proche
-  n1: ["n2", "f"], n2: ["f", "ml"], n3: ["n4", "n2", "f", "ml"], n4: ["n3", "n2"], n5: ["n6", "n4"], n6: ["n5"] }; // Sénégal
+  n1: ["n2", "f"], n2: ["f", "ml"], n3: ["n4", "n2", "f", "ml"], n4: ["n3", "n2"], n5: ["n6", "n4"], n6: ["n5"], // Sénégal
+  a: ["s", "ml"] }; // Mauritanie, zone aride : jamais les dates du fleuve
 function semis(e, z) {
   const t = (a, b) => AR ? b : a, h = `<h5>${t("Calendrier de semis", "تقويم البذر")}</h5>`;
   if (VOIS[z.s] && ![z.s, ...VOIS[z.s]].some(c => e.S?.some(x => x.z === c))) return h + `<p>${t("La FAO ne donne pas de calendrier pour cette culture dans cette région : choisissez les mois à température idéale ci-dessus et évitez les mois les plus pluvieux.", "لا تعطي الفاو تقويما لهذه الزراعة في هذه الجهة: اختر الأشهر ذات الحرارة المثالية أعلاه وتجنب الأشهر الأكثر مطرا.")}</p>`;
   if (!e.S) return h + `<p>${t("Pas de calendrier sahélien trouvé pour cette culture : choisissez les mois à température idéale ci-dessus.", "لم نجد تقويما ساحليا لهذه الزراعة: اختر الأشهر ذات الحرارة المثالية أعلاه.")}</p>`;
-  const o = c => e.S.filter(x => x.z === c), NZ = { f: z.p === "SN" ? ["vallée du fleuve, rive mauritanienne", "وادي النهر، الضفة الموريتانية"] : ["zone du fleuve", "منطقة النهر"], m: ["zone maritime", "المنطقة البحرية"], s: ["zone sahélienne", "منطقة الساحل"], sn: ["vallée du fleuve, rive sénégalaise", "وادي النهر، الضفة السنغالية"], ml: ["zone sahélienne du Mali", "منطقة الساحل في مالي"],
+  const o = c => e.S.filter(x => x.z === c), NZ = { f: z.p === "SN" ? ["vallée du fleuve, rive mauritanienne", "وادي النهر، الضفة الموريتانية"] : ["zone du fleuve", "منطقة النهر"], m: ["zone maritime", "المنطقة البحرية"], s: ["zone sahélienne", "منطقة الساحل"], a: ["zone aride, oasis", "المنطقة الجافة، الواحات"], sn: ["vallée du fleuve, rive sénégalaise", "وادي النهر، الضفة السنغالية"], ml: ["zone sahélienne du Mali", "منطقة الساحل في مالي"],
     g1: ["zone Nord", "منطقة الشمال"], g2: ["zone Nord-Ouest", "منطقة الشمال الغربي"], g4: ["Hautes Terres", "المرتفعات"], g6: ["zone Centre-Ouest", "منطقة الوسط الغربي"], g7: ["zone Nord-Est", "منطقة الشمال الشرقي"], g10: ["zone Sud et Sud-Ouest", "منطقة الجنوب والجنوب الغربي"],
     n1: ["Niayes", "النياي"], n2: ["vallée du fleuve", "وادي النهر"], n3: ["zone sylvopastorale", "المنطقة الرعوية"], n4: ["bassin arachidier", "حوض الفول السوداني"], n5: ["Centre-Est et Sud-Est", "الوسط الشرقي والجنوب الشرقي"], n6: ["Casamance", "كازامانس"] };
   let c = z.s, l = o(c); const direct = l.length, nc = z.p === "MG" ? [e.ng, e.nga] : z.p === "SN" ? [e.ns, e.nsa] : [e.nc, e.nca]; if (!l.length) { c = (VOIS[z.s] || ["f", "sn", "ml", "s"]).find(k => o(k).length); l = o(c); }
