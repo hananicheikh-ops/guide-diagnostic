@@ -1,6 +1,6 @@
 // Outils du tableau de bord (administrateurs) : fertigation et irrigation, phytosanitaires.
-import { tempJour, texteT, arrose, calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES, FMAX } from "./ferti.js?v=56";
-import { programme, creneaux } from "./prog.js?v=56";
+import { tempJour, texteT, arrose, calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES, FMAX } from "./ferti.js?v=57";
+import { programme, creneaux } from "./prog.js?v=57";
 const $ = i => document.getElementById(i);
 let X, esc, AR, t, cur = null, res = null, L = {}, chargees = false, phy = { c: "", f: "", d: "", dp: "", cy: "", pl: "", vue: "" };
 const nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });

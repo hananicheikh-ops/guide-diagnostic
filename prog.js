@@ -1,6 +1,6 @@
 // Programme phytosanitaire daté sur tout le cycle d'une culture (administrateurs). Calcul seul, sans affichage.
 // Les données (matières, doses, stades, saisons, seuils) viennent de Firestore : rien de confidentiel ici.
-import { isoJ } from "./ferti.js?v=56";
+import { isoJ } from "./ferti.js?v=57";
 // Température estimée à une heure donnée, entre la moyenne de nuit (6 h 30) et celle du jour (15 h) du mois.
 export const tempH = (n, x, h) => h <= 15 ? n + (x - n) * Math.sin(Math.PI / 2 * Math.max(0, h - 6.5) / 8.5) : x - (x - n) * Math.sin(Math.PI / 2 * (h - 15) / 15.5);
 export function creneaux(z, m, T) { // [fin du créneau du matin, début du créneau du soir] ; null : aucun moment sous T

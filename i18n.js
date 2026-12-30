@@ -173,7 +173,7 @@ const T = {
   "Diagnostic probable": "التشخيص المحتمل",
   "Pour départager les premières fiches, vérifiez :": "للتمييز بين البطاقات الأولى، تحقق من:",
   "Cochez seulement ce que vous observez réellement.": "لا تحدد إلا ما تلاحظه فعلا.",
-  "Aucun symptôme coché : voici toutes les maladies, ravageurs et troubles répertoriés. Cochez les symptômes observés pour obtenir un diagnostic orienté.": "لم تحدد أي عرض: هذه جميع الأمراض والآفات والاضطرابات المسجلة. حدد الأعراض الملاحظة للحصول على تشخيص موجه.",
+  "Aucun symptôme coché : voici toutes les fiches, rangées par groupe. Cochez les symptômes observés pour obtenir un diagnostic orienté.": "لم تحدد أي عرض: هذه جميع البطاقات مرتبة حسب المجموعة. حدد الأعراض الملاحظة للحصول على تشخيص موجه.",
   "Aucune fiche de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.": "لا توجد بطاقة لهذه الزراعة تطابق هذه التركيبة. تحقق من الأعراض أو أرسل عينة للتحليل.",
   "Orientation à confirmer : plusieurs problèmes peuvent coexister (maladie, ravageur, carence, stress) et se ressembler. Lisez la rubrique « Ne pas confondre avec » et, en cas de doute, envoyez un échantillon à un laboratoire de diagnostic.": "توجيه يجب تأكيده: قد تجتمع عدة مشاكل (مرض، آفة، نقص عنصري، إجهاد) وتتشابه. اقرأ فقرة «لا تخلط مع» وأرسل عينة إلى مختبر للتشخيص عند الشك.",
   "Symptômes caractéristiques": "الأعراض المميزة",

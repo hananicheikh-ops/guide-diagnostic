@@ -1,16 +1,22 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=56";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=57";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=56";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=56";
-import { tempJour, texteT } from "./ferti.js?v=56";
-import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=56";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=57";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=57";
+import { tempJour, texteT } from "./ferti.js?v=57";
+import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=57";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
 if (AR) { Object.assign(TYPES, TYPES_AR); Object.assign(ORG, ORG_AR); }
+// Rangement des fiches par groupe, dans cet ordre : [titre de la section, nom court du bouton].
+const GRP = AR
+  ? { F: ["الفطريات والبياض", "فطريات"], B: ["البكتيريا", "بكتيريا"], V: ["الفيروسات", "فيروسات"], N: ["النيماتودا", "نيماتودا"], R: ["الآفات (حشرات، عناكب، حيوانات أخرى)", "آفات"], A: ["النباتات الطفيلية", "نباتات طفيلية"], P: ["اضطرابات غير حيوية (تربة، مناخ، نقص عناصر)", "اضطرابات غير حيوية"] }
+  : { F: ["Champignons et mildious", "Champignons"], B: ["Bactéries", "Bactéries"], V: ["Virus", "Virus"], N: ["Nématodes", "Nématodes"], R: ["Ravageurs (insectes, acariens, autres animaux)", "Ravageurs"], A: ["Plantes parasites", "Plantes parasites"], P: ["Troubles abiotiques (sol, climat, carences)", "Troubles abiotiques"] };
+const ORD = k => Object.keys(GRP).indexOf(D[k].t);
+const parGroupe = ks => Object.keys(GRP).map(g => [g, ks.filter(k => D[k]?.t === g)]).filter(x => x[1].length);
 
 const $ = i => document.getElementById(i);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -320,7 +326,7 @@ function renderCrops() {
   const q = norm($("q").value.trim());
   const crops = C.filter(c => !q || norm(c.n + " " + (FRN.C[c.id] || "") + " " + (AR ? SYN_AR[c.id] || "" : "")).includes(q));
   // Recherche d'une maladie ou d'un ravageur par son nom ou son agent (ex. « Tuta », « mildiou », « Fusarium »).
-  const fiches = q.length >= 3 ? Object.keys(D).filter(k => norm(D[k].n + " " + D[k].a + " " + (FRN.D[k] || "")).includes(q)).map(k => [k, C.filter(c => c.d.includes(k))]).filter(x => x[1].length) : [];
+  const fiches = q.length >= 3 ? Object.keys(D).filter(k => norm(D[k].n + " " + D[k].a + " " + (FRN.D[k] || "")).includes(q)).map(k => [k, C.filter(c => c.d.includes(k))]).filter(x => x[1].length).sort((a, b) => ORD(a[0]) - ORD(b[0])) : [];
   $("grid").innerHTML = crops.map(c => `<button class="crop" type="button" data-c="${esc(c.id)}">${svg(c.id, c.n)}<b>${esc(c.n)}</b><small>${c.d.length} fiches (maladies, ravageurs, troubles)</small></button>`).join("")
     + (fiches.length ? `<div class="hits"><h3>Fiches correspondantes (${fiches.length})</h3>${fiches.slice(0, 30).map(([k, cs]) => `<div class="hit"><div><b>${esc(D[k].n)}</b> <span class="pill ${D[k].t}">${TYPES[D[k].t]}</span><br><i class="small">${esc(D[k].a)}</i></div><div class="hitc">${cs.map(c => `<button type="button" class="btn ghost sm" data-c="${esc(c.id)}" data-k="${esc(k)}">${esc(c.n)}</button>`).join("")}</div></div>`).join("")}</div>` : "")
     || '<p class="empty">Aucune culture ni aucune fiche ne correspond.</p>';
@@ -461,24 +467,35 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lb").h
 function rank(c, sel) {
   return c.d.map(k => { const s = symK(k, c.id), m = s.filter(x => sel.includes(x)).length; return { k, m, p: Math.round(200 * m / (sel.length + s.length)) }; }).filter(x => x.m).sort((a, b) => b.p - a.p || b.m - a.m);
 }
+// Fiches sans classement par symptômes : une section par groupe.
+const sections = ks => parGroupe(ks).map(([g, l]) => `<section class="grp" data-g="${g}"><h4><span class="pill ${g}">${l.length}</span>${esc(GRP[g][0])}</h4>${l.map(k => card(k, 0, null, false)).join("")}</section>`).join("");
+const filtres = ks => `<div class="gfs" role="group" aria-label="${AR ? "عرض مجموعة" : "Afficher un groupe"}">${[["", [AR ? "الكل" : "Tout", AR ? "الكل" : "Tout"], ks.length], ...parGroupe(ks).map(([g, l]) => [g, GRP[g], l.length])].map(([g, n, x]) => `<button type="button" class="gf ${g}" data-gf="${g}" aria-pressed="${g === (state.grp || "")}">${esc(n[1])} <b>${x}</b></button>`).join("")}</div>`;
+function filtre(g) {
+  state.grp = g;
+  $("res").querySelectorAll("[data-gf]").forEach(b => b.setAttribute("aria-pressed", b.dataset.gf === g));
+  $("res").querySelectorAll(":scope > .grp").forEach(x => x.hidden = !!g && x.dataset.g !== g);
+}
 function renderRes(c) {
   const sel = state.sel; let h;
   if (!sel.length) {
-    h = `<h3>Fiches : ${esc(c.n.toLowerCase())}</h3><div class="empty" style="margin-bottom:14px">Aucun symptôme coché : voici toutes les maladies, ravageurs et troubles répertoriés. Cochez les symptômes observés pour obtenir un diagnostic orienté.</div>` + c.d.map(k => card(k, 0, null, false)).join("");
+    h = `<h3>Fiches : ${esc(c.n.toLowerCase())}</h3><div class="empty" style="margin-bottom:14px">Aucun symptôme coché : voici toutes les fiches, rangées par groupe. Cochez les symptômes observés pour obtenir un diagnostic orienté.</div>` + filtres(c.d) + sections(c.d);
   } else {
     const r = rank(c, sel);
     const rest = c.d.filter(k => !r.some(x => x.k === k));
     const dx = r.length ? discrim(c, r) : [];
     h = `<h3>Diagnostic probable</h3>` + (dx.length ? `<div class="dx"><b>Pour départager les premières fiches, vérifiez :</b><div class="dxl">${dx.map(s => `<button type="button" class="btn ghost sm" data-add="${esc(s)}">+ ${esc(lab(s))}</button>`).join("")}</div><span class="small">Cochez seulement ce que vous observez réellement.</span></div>` : "") + (r.length ? r.map((x, i) => card(x.k, x.m, x.p, i === 0)).join("") : '<div class="empty">Aucune fiche de cette culture ne correspond à cette combinaison. Vérifiez les symptômes ou faites analyser un échantillon.</div>')
-      + (rest.length ? `<details class="dz" style="margin-top:18px"><summary><b>Autres fiches de la culture (${rest.length})</b></summary><div class="body">${rest.map(k => card(k, 0, null, false)).join("")}</div></details>` : "");
+      + (rest.length ? `<details class="dz" style="margin-top:18px"><summary><b>Autres fiches de la culture (${rest.length})</b></summary><div class="body">${sections(rest)}</div></details>` : "");
   }
   $("res").innerHTML = h + '<div class="note">Orientation à confirmer : plusieurs problèmes peuvent coexister (maladie, ravageur, carence, stress) et se ressembler. Lisez la rubrique « Ne pas confondre avec » et, en cas de doute, envoyez un échantillon à un laboratoire de diagnostic.</div>';
   goBar();
+  if (state.grpC !== c.id || state.open) state.grp = "";
+  state.grpC = c.id; if (!sel.length) filtre(state.grp);
   if (state.open) {
     const d = $("res").querySelector(`details[data-k="${CSS.escape(state.open)}"]`); state.open = null;
     if (d) { let p = d.parentElement.closest("details"); if (p) p.open = true; d.open = true; d.dispatchEvent(new Event("toggle")); setTimeout(() => d.scrollIntoView({ block: "start" }), 50); }
   }
 }
+document.addEventListener("click", e => { const b = e.target.closest("[data-gf]"); if (b) filtre(b.dataset.gf); });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-add]"); if (!b) return;
   const s = b.dataset.add, cb = document.getElementById("s-" + s); if (!cb || state.sel.includes(s)) return;
@@ -595,7 +612,7 @@ function obsLutteBloc(o, c) {
   const t = (f, a) => AR ? a : f, k = obsFiche(o), top = (o.top || []).filter(x => D[x]), rest = c.d.filter(x => D[x] && !top.includes(x)), id = esc(o.id);
   const opt = x => `<option value="${esc(x)}"${x === k ? " selected" : ""}>${esc(D[x].n)}</option>`;
   return `<details class="obl"${o.avis ? "" : " open"}><summary>${t("Lutte chimique (administrateurs)", "المكافحة الكيميائية (المسؤولون)")}</summary>` + (Q
-    ? `<label class="f" for="ol-${id}">${t("Maladie ou ravageur", "المرض أو الآفة")}</label><select id="ol-${id}" data-ol="${id}">${k ? "" : `<option value="">${t("Choisir…", "اختر…")}</option>`}${top.length ? `<optgroup label="${t("Proposé par le guide", "اقتراح الدليل")}">${top.map(opt).join("")}</optgroup>` : ""}<optgroup label="${t("Autres fiches de la culture", "بطاقات أخرى للزراعة")}">${rest.map(opt).join("")}</optgroup></select>
+    ? `<label class="f" for="ol-${id}">${t("Maladie ou ravageur", "المرض أو الآفة")}</label><select id="ol-${id}" data-ol="${id}">${k ? "" : `<option value="">${t("Choisir…", "اختر…")}</option>`}${top.length ? `<optgroup label="${t("Proposé par le guide", "اقتراح الدليل")}">${top.map(opt).join("")}</optgroup>` : ""}${parGroupe(rest).map(([g, l]) => `<optgroup label="${esc(GRP[g][0])}">${l.map(opt).join("")}</optgroup>`).join("")}</select>
       <p class="small">${top.length ? t("Vérifiez d'abord la photo : changez le choix si le guide s'est trompé.", "تحقق أولا من الصورة: غير الاختيار إذا أخطأ الدليل.") : t("Aucun symptôme coché : choisissez d'après la photo.", "لم يحدد أي عرض: اختر حسب الصورة.")} ${t("L'utilisateur ne voit pas cette partie.", "لا يرى المستخدم هذا الجزء.")}</p><div id="olr-${id}" aria-live="polite">${obsLutte(o, c)}</div>`
     : `<p class="small">${qErr ? t("Partie non accessible : vérifiez votre connexion et les règles Firestore, puis rechargez la page.", "هذا الجزء غير متاح: تحقق من الاتصال وقواعد Firestore ثم أعد تحميل الصفحة.") : t("Importez contenu-guide.json dans le tableau de bord pour afficher cette partie.", "استورد contenu-guide.json في لوحة التحكم لعرض هذا الجزء.")}</p>`) + `</details>`;
 }

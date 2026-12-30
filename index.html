@@ -86,6 +86,8 @@ textarea{min-height:90px;resize:vertical}
 .dz summary b{font:600 18px Archivo,sans-serif}
 .dz summary i{grid-column:1/-1;color:var(--mut);font-size:14px}
 .dz.top1{border:2px solid var(--acc)}
+.grp{margin-top:22px}.grp>h4{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:600 17px Archivo,sans-serif;color:var(--g2)}.grp>h4 .pill{font-size:14px;color:var(--ink)}.grp .dz>summary>.pill{display:none}
+.gfs{display:flex;flex-wrap:wrap;gap:8px}.gf{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;min-height:44px;padding:8px 13px;font:inherit;font-size:14px;cursor:pointer}.gf b{color:var(--mut);margin-inline-start:4px}.gf[aria-pressed=true]{background:var(--g2);border-color:var(--g2);color:light-dark(#fff,#0e1812);font-weight:600}.gf[aria-pressed=true] b{color:inherit}.gf:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pill{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--card);white-space:nowrap}
 .pill.F{background:light-dark(#e3efe6,#1d3326)}.pill.B{background:light-dark(#fdeccc,#3b2e12)}.pill.V{background:light-dark(#ecdff7,#2d2140)}.pill.N{background:light-dark(#dde9f6,#1a2a3c)}.pill.P{background:light-dark(#eee,#2a2a2a)}.pill.R{background:light-dark(#fbe1d6,#3d2219)}.pill.A{background:light-dark(#f6e7f0,#3a2131)}
 .bar{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
@@ -428,6 +430,6 @@ label.btn:has(+ .sr:focus-visible),.phbtns:focus-within label{outline-offset:2px
 setTimeout(function(){if(!p.isConnected)return;p.textContent=ar?"الاتصال بالإنترنت ضعيف أو مقطوع. تحقق من الشبكة ثم أعد التحميل.":"La connexion est trop faible ou coupée. Vérifiez votre réseau, puis rechargez la page.";
 var b=document.createElement("button");b.type="button";b.className="btn";b.textContent=ar?"إعادة التحميل":"Recharger la page";b.onclick=function(){location.reload()};p.after(b)},15000)})();
 </script>
-<script type="module" src="app.js?v=56"></script>
+<script type="module" src="app.js?v=57"></script>
 </body>
 </html>
