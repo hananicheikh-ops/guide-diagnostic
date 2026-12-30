@@ -1,12 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=57";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=58";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=57";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=57";
-import { tempJour, texteT } from "./ferti.js?v=57";
-import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=57";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=58";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=58";
+import { tempJour, texteT } from "./ferti.js?v=58";
+import { initOutils, fermeOutils, nomZone, PAYS } from "./outils.js?v=58";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
@@ -244,7 +244,7 @@ function eauHtml() {
   <p class="small">${t("Facultatif : l'irrigation est recalculée avec ces températures, mesurées dehors à l'ombre. Laissez vide pour garder la moyenne du mois.", "اختياري: يعاد حساب الري بهذه الحرارة، المقاسة في الخارج في الظل. اتركها فارغة للاحتفاظ بمتوسط الشهر.")}</p>
   <div id="eauT"></div>
   <p class="small">${t("Estimation calculée, à ajuster sur le terrain (un écart de 20 % ou plus est possible). La pluie n'est pas déduite : baissez l'apport après une pluie et contrôlez l'humidité du sol à la main. Les doses d'engrais sont des fourchettes générales : une analyse de sol permet de les réduire. Les seuils de sel supposent un sol bien drainé et 15 à 20 % d'eau en plus pour lessiver les sels ; si votre eau est salée, ajoutez cette part.", "تقدير محسوب يجب ضبطه في الحقل (قد يبلغ الفرق 20 % أو أكثر). المطر غير مخصوم: خفض الكمية بعد المطر وراقب رطوبة التربة باليد. جرعات السماد نطاقات عامة: يسمح تحليل التربة بتخفيضها. تفترض عتبات الملح تربة جيدة الصرف و15 إلى 20 % ماء إضافيا لغسل الأملاح؛ إذا كان ماؤك مالحا فأضف هذه الكمية.")}</p>
-  <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP et calendriers culturaux ; climat 2001-2020 : NASA POWER ; Madagascar : normales 1991-2020 des stations (NOAA, OMM).", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP والتقاويم الزراعية؛ المناخ 2001-2020: NASA POWER؛ مدغشقر: معدلات المحطات 1991-2020 (NOAA، OMM).")}</p></details>`;
+  <p class="small">${t("Sources : FAO, bulletins 29, 56 et 61, ECOCROP et calendriers culturaux ; climat 2001-2020 : NASA POWER ; Sénégal et Madagascar : normales 1991-2020 des stations (NOAA, OMM).", "المصادر: الفاو، النشرات 29 و56 و61، ECOCROP والتقاويم الزراعية؛ المناخ 2001-2020: NASA POWER؛ السنغال ومدغشقر: معدلات المحطات 1991-2020 (NOAA، OMM).")}</p></details>`;
 }
 const fourch = (v, un) => `<bdi dir="ltr" class="nw">${v[0] === v[1] ? nf(v[0]) : nf(v[0]) + " – " + nf(v[1])}</bdi> ${un}`;
 function engrais(f) {
@@ -260,14 +260,16 @@ function climat(e, z) {
   const N = [t("Plus frais que l'idéal", "أبرد من المثالي"), t("Température idéale", "حرارة مثالية"), t("Plus chaud que l'idéal", "أحر من المثالي"), t("Trop chaud", "حار جدا")], m = +$("eauM").value;
   return `<h5>${t("Température de la zone", "حرارة المنطقة")}</h5><ul>${[1, 0, 2, 3].filter(i => g[i].length).map(i => `<li><b>${N[i]}</b>${t(" : ", ": ")}${g[i].length === 12 ? t("toute l'année", "طوال السنة") : suite(g[i]).map(ms).join(t(", ", "، "))}</li>`).join("")}</ul><p class="small">${t("En", "في")} ${ms(m)}${t(" : ", ": ")}${t("nuit", "الليل")} <bdi dir="ltr">${z.tn[m]} °C</bdi>${t(", jour", "، النهار")} <bdi dir="ltr">${z.tx[m]} °C</bdi> ${t("en moyenne.", "في المتوسط.")}</p>`;
 }
-const VOIS = { g1: ["g2"], g2: ["g1", "g6"], g4: [], g6: ["g2", "g10"], g7: ["g1"], g10: ["g6"] }; // Madagascar : zones de climat proche
+const VOIS = { g1: ["g2"], g2: ["g1", "g6"], g4: [], g6: ["g2", "g10"], g7: ["g1"], g10: ["g6"], // Madagascar : zones de climat proche
+  n1: ["n2", "f"], n2: ["f", "ml"], n3: ["n4", "n2", "f", "ml"], n4: ["n3", "n2"], n5: ["n6", "n4"], n6: ["n5"] }; // Sénégal
 function semis(e, z) {
   const t = (a, b) => AR ? b : a, h = `<h5>${t("Calendrier de semis", "تقويم البذر")}</h5>`;
-  if (z.p === "MG" && ![z.s, ...(VOIS[z.s] || [])].some(c => e.S?.some(x => x.z === c))) return h + `<p>${t("La FAO ne donne pas de calendrier pour cette culture dans cette région de Madagascar : choisissez les mois à température idéale ci-dessus et évitez les mois les plus pluvieux.", "لا تعطي الفاو تقويما لهذه الزراعة في هذه الجهة من مدغشقر: اختر الأشهر ذات الحرارة المثالية أعلاه وتجنب الأشهر الأكثر مطرا.")}</p>`;
+  if (VOIS[z.s] && ![z.s, ...VOIS[z.s]].some(c => e.S?.some(x => x.z === c))) return h + `<p>${t("La FAO ne donne pas de calendrier pour cette culture dans cette région : choisissez les mois à température idéale ci-dessus et évitez les mois les plus pluvieux.", "لا تعطي الفاو تقويما لهذه الزراعة في هذه الجهة: اختر الأشهر ذات الحرارة المثالية أعلاه وتجنب الأشهر الأكثر مطرا.")}</p>`;
   if (!e.S) return h + `<p>${t("Pas de calendrier sahélien trouvé pour cette culture : choisissez les mois à température idéale ci-dessus.", "لم نجد تقويما ساحليا لهذه الزراعة: اختر الأشهر ذات الحرارة المثالية أعلاه.")}</p>`;
-  const o = c => e.S.filter(x => x.z === c), NZ = { f: ["zone du fleuve", "منطقة النهر"], m: ["zone maritime", "المنطقة البحرية"], s: ["zone sahélienne", "منطقة الساحل"], sn: ["vallée du fleuve, rive sénégalaise", "وادي النهر، الضفة السنغالية"], ml: ["zone sahélienne du Mali", "منطقة الساحل في مالي"],
-    g1: ["zone Nord", "منطقة الشمال"], g2: ["zone Nord-Ouest", "منطقة الشمال الغربي"], g4: ["Hautes Terres", "المرتفعات"], g6: ["zone Centre-Ouest", "منطقة الوسط الغربي"], g7: ["zone Nord-Est", "منطقة الشمال الشرقي"], g10: ["zone Sud et Sud-Ouest", "منطقة الجنوب والجنوب الغربي"] };
-  let c = z.s, l = o(c); const direct = l.length, nc = z.p === "MG" ? [e.ng, e.nga] : [e.nc, e.nca]; if (!l.length) { c = (z.p === "MG" ? VOIS[z.s] : ["f", "sn", "ml", "s"]).find(k => o(k).length); l = o(c); }
+  const o = c => e.S.filter(x => x.z === c), NZ = { f: z.p === "SN" ? ["vallée du fleuve, rive mauritanienne", "وادي النهر، الضفة الموريتانية"] : ["zone du fleuve", "منطقة النهر"], m: ["zone maritime", "المنطقة البحرية"], s: ["zone sahélienne", "منطقة الساحل"], sn: ["vallée du fleuve, rive sénégalaise", "وادي النهر، الضفة السنغالية"], ml: ["zone sahélienne du Mali", "منطقة الساحل في مالي"],
+    g1: ["zone Nord", "منطقة الشمال"], g2: ["zone Nord-Ouest", "منطقة الشمال الغربي"], g4: ["Hautes Terres", "المرتفعات"], g6: ["zone Centre-Ouest", "منطقة الوسط الغربي"], g7: ["zone Nord-Est", "منطقة الشمال الشرقي"], g10: ["zone Sud et Sud-Ouest", "منطقة الجنوب والجنوب الغربي"],
+    n1: ["Niayes", "النياي"], n2: ["vallée du fleuve", "وادي النهر"], n3: ["zone sylvopastorale", "المنطقة الرعوية"], n4: ["bassin arachidier", "حوض الفول السوداني"], n5: ["Centre-Est et Sud-Est", "الوسط الشرقي والجنوب الشرقي"], n6: ["Casamance", "كازامانس"] };
+  let c = z.s, l = o(c); const direct = l.length, nc = z.p === "MG" ? [e.ng, e.nga] : z.p === "SN" ? [e.ns, e.nsa] : [e.nc, e.nca]; if (!l.length) { c = (VOIS[z.s] || ["f", "sn", "ml", "s"]).find(k => o(k).length); l = o(c); }
   const d = v => { const [j, m] = v.split("/"); return new Date(2024, m - 1, j).toLocaleDateString(AR ? "ar-MR-u-nu-latn" : "fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, AR ? "1 " : "1er "); };
   return h + `<ul>${l.map(x => `<li>${x.an ? `<b>${t("Toute l'année", "طوال السنة")}</b>` : `${t("Du", "من")} <b>${d(x.a)}</b> ${t("au", "إلى")} <b>${d(x.b)}</b>`}${x.c ? ` · ${t("cycle de", "دورة من")} ${fourch(x.c, t("jours", "يوما"))}` : ""}</li>`).join("")}</ul>${direct ? "" : `<p>${t("La FAO ne donne pas de date pour votre zone : ces dates viennent d'une zone voisine", "لا تعطي الفاو تواريخ لمنطقتكم: هذه التواريخ من منطقة مجاورة")} (${NZ[c][AR ? 1 : 0]}).</p>`}${nc[0] ? `<p>${esc((AR && nc[1]) || nc[0])}</p>` : ""}<p class="small">${direct ? `${t("Calendrier FAO,", "تقويم الفاو،")} ${PAYS[z.p || "MR"][AR ? 1 : 0]} (${NZ[c][AR ? 1 : 0]}). ` : ""}${e.rp ? t("Il s'agit du semis en pépinière, avant le repiquage.", "المقصود هو البذر في المشتل قبل الشتل.") : ""}</p>`;
 }
@@ -343,6 +345,8 @@ function season() {
   if (pays() === "MG") return m >= 10 || m <= 3 ? [t("Saison chaude et pluvieuse (novembre à avril)", "الموسم الحار والممطر (من نوفمبر إلى أبريل)"), t("mildiou sur les Hautes Terres, flétrissement bactérien, anthracnose, pyriculariose du riz, fonte des semis, chenilles.", "البياض الزغبي في المرتفعات، الذبول البكتيري، الأنثراكنوز، لفحة الأرز، موت البادرات، اليرقات.")]
     : m <= 7 ? [t("Saison fraîche et sèche (mai à août)", "الموسم البارد والجاف (من مايو إلى أغسطس)"), t("pourriture grise et sclérotiniose, oïdium, pucerons, teigne du chou, froid et gel sur les Hautes Terres.", "العفن الرمادي والسكليروتينيا، البياض الدقيقي، المن، عثة الكرنب، البرد والصقيع في المرتفعات.")]
     : [t("Saison chaude et sèche (septembre et octobre)", "الموسم الحار والجاف (سبتمبر وأكتوبر)"), t("acariens, thrips, aleurodes et viroses, mouches des fruits, manque d'eau.", "العناكب، التربس، الذبابة البيضاء والفيروسات، ذباب الثمار، نقص الماء.")];
+  if (pays() === "SN" && m >= 2 && m <= 9) return m <= 4 ? [t("Saison chaude et sèche (mars à mai)", "الموسم الحار والجاف (من مارس إلى مايو)"), t("coulure des fleurs, aleurodes et viroses, acariens, thrips, nématodes, pourriture charbonneuse, salinité.", "تساقط الأزهار، الذبابة البيضاء والفيروسات، العناكب، التربس، النيماتودا، العفن الفحمي، الملوحة.")]
+    : [t("Hivernage (juin à octobre ; plus tardif dans le Nord)", "موسم الأمطار (من يونيو إلى أكتوبر؛ يتأخر في الشمال)"), t("Sclerotium rolfsii, flétrissement bactérien, anthracnose, mouches des fruits, fonte des semis en pépinière, chenilles et criquets.", "Sclerotium rolfsii، الذبول البكتيري، الأنثراكنوز، ذباب الثمار، موت البادرات في المشتل، اليرقات والجراد.")];
   return m >= 10 || m <= 1 ? ["Saison fraîche (novembre à février)", "mildious, pourriture grise, sclérotiniose, oïdium, pucerons, teigne du chou."]
     : m <= 5 ? ["Saison chaude et sèche (mars à juin)", "coulure des fleurs, aleurodes et viroses, acariens, thrips, nématodes, pourriture charbonneuse, salinité."]
     : ["Hivernage (juillet à octobre)", "Sclerotium rolfsii, flétrissement bactérien, mouches des fruits, fonte des semis en pépinière, chenilles et criquets."];
