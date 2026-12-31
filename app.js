@@ -1,15 +1,15 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=59";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=60";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=59";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=59";
-import { tempJour, texteT } from "./ferti.js?v=59";
-import { initOutils, fermeOutils, optZones, PAYS } from "./outils.js?v=59";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=60";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=60";
+import { tempJour, texteT } from "./ferti.js?v=60";
+import { initOutils, fermeOutils, optZones, PAYS } from "./outils.js?v=60";
 
 const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
-const ORG = { d: "Répartition et circonstances", i: "Ravageurs observés", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
+const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
 if (AR) { Object.assign(TYPES, TYPES_AR); Object.assign(ORG, ORG_AR); }
 // Rangement des fiches par groupe, dans cet ordre : [titre de la section, nom court du bouton].
 const GRP = AR
@@ -356,7 +356,8 @@ function season() {
 const adp = (s, id = state.crop) => C.find(c => c.id === id)?.m?.[s];
 const lab = (s, id) => { const x = adp(s, id); return (x && ((AR && x.a) || x.n)) || S[s][1]; };
 const org = s => adp(s)?.o || S[s][0];
-const symK = (k, id = state.crop) => D[k].s.filter(s => adp(s, id) !== 0);
+// Un symptôme est toujours un dégât sur la plante : l'insecte, lui, est la cause (anciens symptômes « i » ignorés).
+const symK = (k, id = state.crop) => D[k].s.filter(s => adp(s, id) !== 0 && S[s]?.[0] !== "i");
 const seaHtml = () => { const s = season(); return `<b>${AR ? "الموسم الحالي:" : "Saison actuelle :"}</b> <span>${s[0]}</span> · <b>${AR ? "يجب مراقبته أولا:" : "À surveiller en priorité :"}</b> <span>${s[1]}</span>`; };
 function renderDiag() {
   const c = C.find(x => x.id === state.crop); if (!c) return show("crops");
@@ -426,7 +427,7 @@ function card(k, m, pct, first) {
   const d = D[k];
   return `<details class="dz${first ? " top1" : ""}" data-k="${esc(k)}"${first ? " open" : ""}><summary><b>${esc(d.n)}</b><span class="pill ${d.t}">${TYPES[d.t]}</span><i>${esc(d.a)}</i>${pct != null ? `<div class="bar"><div><span style="width:${pct}%"></span></div>${m} symptôme${m > 1 ? "s" : ""} concordant${m > 1 ? "s" : ""}</div>` : ""}</summary>
   <div class="body"><div class="gal" data-gal="${esc(k)}">${galHtml(k)}</div><h5>Symptômes caractéristiques</h5><ul>${symK(k).map(s => `<li class="${state.sel.includes(s) ? "hit" : ""}">${esc(lab(s))} <span class="small">(${ORG[org(s)].toLowerCase()})</span></li>`).join("")}</ul>
-  ${d.v ? `<div class="verif"><h5>Vérifier au champ</h5><p>${esc(d.v)}</p></div>` : ""}<h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${lutteHtml(k)}${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
+  ${causeHtml(k)}${d.v ? `<div class="verif"><h5>Vérifier au champ</h5><p>${esc(d.v)}</p></div>` : ""}<h5>${d.t === "P" ? "Causes" : "Conditions favorables"}</h5><p>${esc(d.c)}</p><h5>${d.t === "P" ? "Correction et prévention" : "Moyens de lutte"}</h5><p>${esc(d.l)}</p>${lutteHtml(k)}${d.x ? `<h5>Ne pas confondre avec</h5><p>${esc(d.x)}</p>` : ""}</div></details>`;
 }
 /* ---------- Galerie de photos de symptômes ---------- */
 let galCache = {};
@@ -434,11 +435,17 @@ let galCache = {};
 function symPh(s) { const m = S[s]?.[2]; return m && !m.f ? m[state.crop] || null : null; }
 // Photos de référence d'une fiche : seulement celles de la culture affichée (c = "*" : photo de sol, sans plante).
 const phOk = p => p && (p.c === state.crop || p.c === "*");
+const refPh = (k, cause) => (D[k].ph || []).map((p, i) => phOk(p) && !!p.r === cause ? `<button type="button" class="gph" data-lb="r:${esc(k)}:${i}"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(D[k].n)} : photo de référence" loading="lazy"></button>` : "").filter(Boolean);
+// Cause des dégâts : le ravageur (ou l'insecte qui transmet le virus), avec ses photos (p.r = 1), après les symptômes.
+function causeHtml(k) {
+  const d = D[k], ph = refPh(k, true); if (d.t !== "R" && !d.r && !ph.length) return "";
+  return `<div class="cause"><h5>${d.t === "R" ? "Cause des dégâts : le ravageur" : "Insecte qui transmet la maladie"}</h5>${d.t === "R" ? `<p><b>${esc(d.n)}</b> <i class="small">${esc(d.a)}</i></p>` : ""}${d.r ? `<p>${esc(d.r)}</p>` : ""}${ph.length ? `<div class="gphs">${ph.join("")}</div>` : ""}</div>`;
+}
 function galHtml(k) {
-  const ref = (D[k].ph || []).map((p, i) => phOk(p) ? `<button type="button" class="gph" data-lb="r:${esc(k)}:${i}"><img src="img/sym/${esc(p.f)}.jpg" alt="${esc(D[k].n)} : photo de référence" loading="lazy"></button>` : "").filter(Boolean);
+  const ref = refPh(k, false);
   const val = (galCache[k] || []).filter(g => okPhoto(g.photo) && (!g.crop || g.crop === state.crop)).map(g => `<button type="button" class="gph val" data-lb="g:${esc(k)}:${esc(g.id)}"><img src="${g.photo}" alt="${esc(D[k].n)} : photo validée" loading="lazy"><span>Terrain</span></button>`);
   const all = [...ref, ...val];
-  return all.length ? `<h5>Photos de symptômes</h5><div class="gphs">${all.join("")}</div>` : "";
+  return all.length ? `<h5>${D[k].t === "R" ? "Photos des dégâts" : "Photos de symptômes"}</h5><div class="gphs">${all.join("")}</div>` : "";
 }
 async function loadGal(k) {
   if (galCache[k]) return;
