@@ -1,20 +1,20 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=60";
+import { firebaseConfig, ADMIN_EMAIL, DRIVE_URL } from "./config.js?v=61";
 import { ICON } from "./icons.js?v=24";
-import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=60";
-import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=60";
-import { tempJour, texteT } from "./ferti.js?v=60";
-import { initOutils, fermeOutils, optZones, PAYS } from "./outils.js?v=60";
+import { PEST_PHOTOS, CROP_PHOTOS, CREDITS } from "./photos.js?v=61";
+import { AR, setLang, TYPES_AR, ORG_AR, SYN_AR, startI18n } from "./i18n.js?v=61";
+import { tempJour, texteT } from "./ferti.js?v=61";
+import { initOutils, fermeOutils, optZones, PAYS } from "./outils.js?v=61";
 
-const TYPES = { F: "Champignon / Oomycète", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
+const TYPES = { F: "Champignon", B: "Bactérie", V: "Virus", N: "Nématode", R: "Ravageur", P: "Trouble abiotique", A: "Plante parasite" };
 const ORG = { d: "Répartition et circonstances", f: "Feuilles", p: "Plante entière", t: "Tige et collet", fr: "Fruits et gousses", e: "Épis, panicules et grains", r: "Racines, tubercules et bulbes" };
 if (AR) { Object.assign(TYPES, TYPES_AR); Object.assign(ORG, ORG_AR); }
 // Rangement des fiches par groupe, dans cet ordre : [titre de la section, nom court du bouton].
 const GRP = AR
-  ? { F: ["الفطريات والبياض", "فطريات"], B: ["البكتيريا", "بكتيريا"], V: ["الفيروسات", "فيروسات"], N: ["النيماتودا", "نيماتودا"], R: ["الآفات (حشرات، عناكب، حيوانات أخرى)", "آفات"], A: ["النباتات الطفيلية", "نباتات طفيلية"], P: ["اضطرابات غير حيوية (تربة، مناخ، نقص عناصر)", "اضطرابات غير حيوية"] }
-  : { F: ["Champignons et mildious", "Champignons"], B: ["Bactéries", "Bactéries"], V: ["Virus", "Virus"], N: ["Nématodes", "Nématodes"], R: ["Ravageurs (insectes, acariens, autres animaux)", "Ravageurs"], A: ["Plantes parasites", "Plantes parasites"], P: ["Troubles abiotiques (sol, climat, carences)", "Troubles abiotiques"] };
+  ? { F: ["الأمراض الفطرية", "فطريات"], B: ["البكتيريا", "بكتيريا"], V: ["الفيروسات", "فيروسات"], N: ["النيماتودا", "نيماتودا"], R: ["الآفات (حشرات، عناكب، حيوانات أخرى)", "آفات"], A: ["النباتات الطفيلية", "نباتات طفيلية"], P: ["اضطرابات غير حيوية (تربة، مناخ، نقص عناصر)", "اضطرابات غير حيوية"] }
+  : { F: ["Maladies dues aux champignons", "Champignons"], B: ["Bactéries", "Bactéries"], V: ["Virus", "Virus"], N: ["Nématodes", "Nématodes"], R: ["Ravageurs (insectes, acariens, autres animaux)", "Ravageurs"], A: ["Plantes parasites", "Plantes parasites"], P: ["Troubles abiotiques (sol, climat, carences)", "Troubles abiotiques"] };
 const ORD = k => Object.keys(GRP).indexOf(D[k].t);
 const parGroupe = ks => Object.keys(GRP).map(g => [g, ks.filter(k => D[k]?.t === g)]).filter(x => x[1].length);
 

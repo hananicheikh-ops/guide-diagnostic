@@ -6,7 +6,7 @@ try { lang = localStorage.getItem("lang") === "ar" ? "ar" : "fr"; } catch (e) {}
 export const AR = lang === "ar";
 export function setLang(l) { try { localStorage.setItem("lang", l); } catch (e) {} location.reload(); }
 
-export const TYPES_AR = { F: "فطر / أوميسيت", B: "بكتيريا", V: "فيروس", N: "نيماتودا", R: "آفة (حشرة، أكاروس، حيوان)", P: "اضطراب غير حيوي", A: "نبات طفيلي" };
+export const TYPES_AR = { F: "فطر", B: "بكتيريا", V: "فيروس", N: "نيماتودا", R: "آفة (حشرة، أكاروس، حيوان)", P: "اضطراب غير حيوي", A: "نبات طفيلي" };
 // Autres noms courants des cultures, pour la recherche en arabe.
 export const SYN_AR = { tomate: "بندورة", pdt: "بطاطا", poivron: "فليفلة", aubergine: "بدنجان", courgette: "كوسا قرع", melon: "شمام", pasteque: "دلاح جح", haricot: "لوبيا", fraise: "فريز", chou: "ملفوف", carotte: "خيزو", laitue: "خص", gombo: "بامية باميا", niebe: "لوبيا نيبي", patate: "بطاطا حلوة بطاطة" };
 export const ORG_AR = { d: "التوزيع والظروف", f: "الأوراق", p: "النبات كاملا", t: "الساق والعنق", fr: "الثمار والقرون", e: "السنابل والعناقيد والحبوب", r: "الجذور والدرنات والأبصال" };
@@ -232,8 +232,8 @@ const T = {
   "Les moyens de lutte": "وسائل المكافحة",
   ": prophylaxie, variétés résistantes, lutte biologique et familles de produits.": ": الوقاية، الأصناف المقاومة، المكافحة الحيوية وعائلات المبيدات.",
   "Les types d'agents": "أنواع العوامل",
-  "Champignon / Oomycète": "فطر / أوميسيت", "Bactérie": "بكتيريا", "Virus": "فيروس", "Nématode": "نيماتودا", "Ravageur": "آفة (حشرة، أكاروس، حيوان)", "Trouble abiotique": "اضطراب غير حيوي",
-  "mildious, oïdiums, fusarioses, pourriture grise…": "البياض الزغبي، البياض الدقيقي، الذبول الفيوزاري، العفن الرمادي…",
+  "Champignon": "فطر", "Bactérie": "بكتيريا", "Virus": "فيروس", "Nématode": "نيماتودا", "Ravageur": "آفة (حشرة، أكاروس، حيوان)", "Trouble abiotique": "اضطراب غير حيوي",
+  "oïdiums, fusarioses, pourriture grise… et les mildious, dus à des organismes proches des champignons.": "البياض الدقيقي، الذبول الفيوزاري، العفن الرمادي… والبياض الزغبي الذي تسببه كائنات قريبة من الفطريات.",
   "chancre bactérien, gales, jambe noire…": "التقرح البكتيري، الجرب، الساق السوداء…",
   "TYLCV, ToBRFV, mosaïques, maladie bronzée…": "TYLCV، ToBRFV، الموزاييك، الذبول المتبقع…",
   "nématodes à galles, nématode des tiges…": "نيماتودا تعقد الجذور، نيماتودا الساق…",
