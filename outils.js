@@ -1,6 +1,6 @@
 // Outils du tableau de bord (administrateurs) : fertigation et irrigation, phytosanitaires.
-import { tempJour, texteT, arrose, calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES, FMAX } from "./ferti.js?v=61";
-import { programme, creneaux } from "./prog.js?v=61";
+import { tempJour, texteT, arrose, calcule, verifie, stades, cycle, isoJ, maxiY, niveaux, BORNES, FMAX } from "./ferti.js?v=62";
+import { programme, creneaux } from "./prog.js?v=62";
 const $ = i => document.getElementById(i);
 let X, esc, AR, t, cur = null, res = null, L = {}, chargees = false, phy = { c: "", f: "", d: "", dp: "", cy: "", pl: "", vue: "" };
 const nf = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -102,7 +102,7 @@ function form() {
     if (p.c) $("h-y").textContent = t(`Maximum accepté : ${nf(maxiY(G.c[p.c], p))} t/ha`, `الحد الأقصى المقبول: ${nf(maxiY(G.c[p.c], p))} طن/هكتار`);
     const s = F.querySelector('[data-k="nv"]'); if (!s) return; const n = p.c ? niv(p) : null; $("fNv").hidden = !!p.c && !n; if (p.c && !n) p.nv = ""; s.value = p.nv ||= ""; $("h-nv").textContent = n ? n.map(v => nf(v)).join(" – ") + t(" t/ha", " طن/هكتار") : ""; const y = yNiv(p); if (met && y != null) { p.y = y; F.querySelector('[data-k="y"]').value = String(y).replace(".", ","); } };
   const defs = force => { const g = G.c[p.c], e = Q.E.c[p.c]; if (!g) return; const cy = cycle(e, g), set = (k, v) => { p[k] = v; F.querySelector(`[data-k="${k}"]`).value = v == null ? "" : String(v).replace(".", ","); };
-    if (force) { set("y", g.y); set("cy", g.jn && !g.cy ? null : cy); p.irr = g.kf || g.lg ? "r" : "g"; p.fq = null; F.querySelector('[data-k="irr"]').value = p.irr; }
+    if (force) { set("y", g.y); set("cy", g.jn && !g.cy ? null : duree0(p.c, zone(p.z))); p.irr = g.kf || g.lg ? "r" : "g"; p.fq = null; F.querySelector('[data-k="irr"]').value = p.irr; }
     conduite(force);
     const S = (e.S || []).filter(x => x.z === zone(p.z)?.s && x.c); $("h-cy").textContent = g.jn ? t(`Repère : ${g.jn}`, `مرجع: ${g.jna}`) : t(`FAO : ${cy} jours`, `الفاو: ${cy} يوما`) + (S.length ? t(` ; calendrier local : ${S[0].c[0]} à ${S[0].c[1]} jours${e.rp ? ", pépinière comprise" : ""}`, `؛ التقويم المحلي: ${S[0].c[0]} إلى ${S[0].c[1]} يوما${e.rp ? " مع المشتل" : ""}`) : "");
     $("lDate").textContent = e.rp ? t("Date de repiquage au champ", "تاريخ الشتل في الحقل") : t("Date de plantation ou de semis au champ", "تاريخ الغرس أو البذر في الحقل"); fq(); ab(); conduite(force); };
@@ -116,6 +116,8 @@ function form() {
     try { await X.ecrire(id, v); L[id] = v; cur.id = id; $("pMsg").textContent = t("Parcelle enregistrée.", "تم تسجيل الحقل."); lance(); } catch (e) { $("pMsg").textContent = t("Enregistrement impossible. Vérifiez la connexion et réessayez.", "تعذر التسجيل. تحقق من الاتصال وأعد المحاولة."); } $("pSave").disabled = false; };
   fq(); ab(); defs();
 }
+// Durée proposée : celle de la FAO, sauf si le calendrier de la zone est plus court (pépinière alors retirée, sauf pour les fruits récoltés longtemps).
+const duree0 = (c, z) => { const Q = X.Q(), e = Q.E.c[c], cy = cycle(e, Q.G.c[c]), M = Math.max(0, ...(e.S || []).filter(x => x.z === z?.s && x.c).map(x => x.c[1])); return M && cy > M ? Math.max(Math.ceil(.6 * cy), M - (["tomate", "poivron", "aubergine"].includes(c) ? 0 : Q.P.c[c]?.np || 0)) : cy; };
 const perime = () => { if (res) { res = null; $("pRes").innerHTML = `<p class="al o">${t("Les données ont changé : appuyez sur « Calculer » pour mettre à jour le résultat.", "تغيرت المعطيات: اضغط «احسب» لتحديث النتيجة.")}</p>`; } };
 const erreurs = E => { res = null; $("pRes").innerHTML = `<div class="al r"><b>${t("À corriger avant le calcul :", "يجب التصحيح قبل الحساب:")}</b><ul>${E.map(x => `<li>${esc(x[AR ? 1 : 0])}</li>`).join("")}</ul></div>`; $("pRes").scrollIntoView({ block: "nearest" }); };
 function lance() {
